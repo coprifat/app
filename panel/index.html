@@ -113,7 +113,7 @@ dialog form{padding:20px}
 <div id="toast" role="status"></div>
 <script>
 {
-const VIEWS=[['inicio','Inicio'],['clientes','Clientes'],['cotizar','Cotizar'],['proyectos','Proyectos'],['finanzas','Finanzas'],['equipo','Entregables'],['archivos','Archivos'],['asistente','Asistente IA'],['expediente','Expediente'],['conexion','Conexión']];
+const VIEWS=[['inicio','Inicio'],['clientes','Clientes'],['cotizar','Cotizar'],['proyectos','Proyectos'],['finanzas','Finanzas'],['equipo','Entregables'],['archivos','Archivos'],['asistente','Asistente IA'],['expediente','Expediente'],['empresa','Mi empresa'],['conexion','Conexión']];
 const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes','archivos'];
 const FASES=['Recopilación de información','Levantamiento del terreno','Necesidades del cliente','Diseño arquitectónico','Desarrollo estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Compatibilización','Revisión y documentación final'];
 const SERV=['Paquete licencia (arq + est + IE + IS)','Diseño arquitectónico','Ingeniería estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Modelado BIM','Expediente técnico','Ejecución de obra'];
@@ -141,7 +141,11 @@ const avance=p=>{const f=p.fases||[];return Math.round(f.filter(Boolean).length/
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 const API={url:ls.get('cop_url'),clave:ls.get('cop_clave')};
 let lastSync=null,syncing=false,srvVer='',DRV={};
-const DAT0={wa:'928275738',cel:'974612971',correo:'coprifat.2@gmail.com',catalogo:'https://wa.me/c/51928275738',ubicacion:'Puno, Perú',cobertura:'Departamento de Puno'};let DAT={...DAT0};
+const DAT0={  wa:'928275738', cel:'974612971', correo:'coprifat.2@gmail.com', catalogo:'https://wa.me/c/51928275738',  ubicacion:'Puno, Perú', cobertura:'Departamento de Puno',  nombre:'COPRIFAT', razon:'Constructora Privada Familia Turpo', eslogan:'Edificamos tus sueños', logo:'',  lema:'Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.',  vision:'Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.',  mision:'Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.',  valores:'Responsabilidad\nHonestidad\nCompromiso\nCalidad\nInnovación\nTrabajo en equipo\nTransparencia\nSeguridad',  heroTitulo:'Los planos de tu casa,\nlistos para la licencia',  heroTexto:'Diseñamos tu vivienda en el departamento de Puno: arquitectura, estructuras, instalaciones eléctricas y sanitarias, y metrados. Un solo equipo, de principio a fin.',  servicios:'Paquete licencia: Arquitectura, estructuras, instalaciones eléctricas y sanitarias, compatibilizadas y listas para presentar a la municipalidad.\nDiseño arquitectónico: Distribución, fachadas y cortes pensados para tu familia, tu terreno y el clima del altiplano.\nIngeniería estructural: Cimentación, columnas, vigas y losas calculadas según el Reglamento Nacional de Edificaciones.\nInstalaciones eléctricas y sanitarias: Circuitos, tableros, agua fría y caliente, desagüe y ventilación bien resueltos desde el plano.\nMetrados y presupuesto: Cuánto material y cuánto dinero necesitas para construir, partida por partida.\nModelado 3D y expediente técnico: Visualiza tu casa antes de construirla y reúne toda la documentación técnica del proyecto.',  pasos:'Conversamos: Nos cuentas qué casa quieres, cuántos pisos y cuál es tu presupuesto.\nVisitamos tu terreno: Tomamos medidas y revisamos accesos, vecinos y servicios.\nDiseñamos contigo: Te presentamos la propuesta de arquitectura y la ajustamos a tu gusto.\nIngeniería completa: Estructuras, instalaciones y metrados, revisados y compatibilizados.\nEntrega: Recibes tus planos y documentos listos para tramitar la licencia.',  equipo:'Frank: Fundador, dirección general y técnica\nHermana: Apoyo administrativo cuando tenga disponibilidad\nPadre: Maestro de obra, experiencia de campo\nCompañero 1: Arquitectura y planos estructurales (por entregable)\nCompañero 2: Instalaciones eléctricas y sanitarias (por entregable)',  lineas:'Diseño arquitectónico: Distribución, planos, fachadas, cortes, 3D\nIngeniería estructural: Predimensionamiento, análisis, diseño, memorias, planos. Especialidad a fortalecer\nInstalaciones eléctricas: Circuitos, alumbrado, tomacorrientes, cuadro de cargas\nInstalaciones sanitarias: Agua fría, desagüe, ventilación, isometrías\nServicios complementarios: Metrados, presupuestos, APU, BIM, compatibilización\nEjecución de obras: Línea de crecimiento progresivo'};let DAT={...DAT0},emp=null;
+const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const pairs=t=>lines(t).map(x=>{const i=x.indexOf(':');return i>0?[x.slice(0,i).trim(),x.slice(i+1).trim()]:[x,'']});
+const LOGO0=document.querySelector('.logo img')?.src||'';
+function applyLogo(){const i=document.querySelector('.logo img');if(i)i.src=DAT.logo||LOGO0}
 const cel9=n=>String(n||'').replace(/\D/g,'').slice(-9).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 const setDot=(c,t)=>{$('dbdot').className='dot '+c;$('dbtxt').textContent=t};
 async function call(body){
@@ -153,7 +157,7 @@ const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function load(silent){
   if(!API.url||!API.clave){setDot('off','Sin conectar: entra a Conexión');if(view!=='conexion'&&!silent)location.hash='conexion';return}
   if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};DAT={...DAT0,...(j.datos||{})};for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
+  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};DAT={...DAT0,...(j.datos||{})};applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
     ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
   catch(e){setDot('off',e?.error==='clave'?'Clave incorrecta: revisa Conexión':'Sin conexión: mostrando la última copia guardada')}
@@ -459,17 +463,12 @@ V.conexion=()=>band('Conexión con Google Sheets','Tus datos viven en tu hoja de
   <div class="w"><label for="cxClave">Clave de acceso (hoja Config)</label><input id="cxClave" value="${esc(API.clave)}" autocomplete="off" required></div></div>
   <div class="row" style="margin-top:14px"><button class="p">Guardar y conectar</button><button type="button" id="cxSync">Sincronizar ahora</button><span class="mut" id="cxMsg">${lastSync?'Última sincronización: '+esc(lastSync.toLocaleString('es-PE')):''}</span></div>
   <p class="note">La clave se guarda solo en este dispositivo. En cada celular o computadora nuevo, entra aquí una vez.</p></form>
-  <section class="card sec"><h3>Datos de la empresa</h3><p class="mut" style="margin-top:0">Lo que ven los clientes en la página pública. Cámbialos aquí y pulsa Guardar.</p>
-  ${srvVer&&parseFloat(srvVer)<1.4?`<p class="note" style="border-color:var(--bad)">Para guardar estos datos tu servidor (Code.gs) necesita la versión 1.4. Ahora tienes la ${esc(srvVer)}.</p>`:''}
-  <div class="f">${[['wa','WhatsApp (9 dígitos)','tel'],['cel','Celular para llamadas','tel'],['correo','Correo','email'],['catalogo','Enlace del catálogo de WhatsApp','url'],['ubicacion','Ubicación','text'],['cobertura','Cobertura','text']].map(([k,l,t])=>`<div class="w"><label for="dat_${k}">${l}</label><input id="dat_${k}" type="${t}" value="${esc(k==='wa'||k==='cel'?cel9(DAT[k]):DAT[k])}"></div>`).join('')}</div>
-  <div class="row" style="margin-top:14px"><button type="button" class="p" id="datSave">Guardar datos</button><button type="button" id="datReset">Volver a los originales</button></div>
-  <p class="note">El catálogo lo copias desde WhatsApp Business: Herramientas para la empresa › Catálogo › Compartir › Copiar enlace.</p></section>
   <section class="card sec"><h3>Instalar como ícono</h3><p><b>Android (Chrome):</b> menú ⋮ → «Agregar a pantalla principal» o «Instalar aplicación».<br><b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br><b>Computadora (Chrome o Edge):</b> ícono de instalar en la barra de direcciones.</p></section></main>`;
-V.expediente=()=>band('Expediente de COPRIFAT','Constructora Privada Familia Turpo · Edificamos tus sueños · Puno, Perú · Cobertura: todo el departamento de Puno.',`<p style="margin-top:10px"><a href="https://claude.ai/artifact/WbV9GHa3sKHRCmNTUF1zg2" style="color:var(--gold)">Abrir el documento maestro completo (v1.1)</a></p>`)+
-`<main><div class="g2"><section class="card"><h3>Visión</h3><p>Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.</p><h3>Misión</h3><p>Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.</p><h3>Valores</h3><p>Responsabilidad · Honestidad · Compromiso · Calidad · Innovación · Trabajo en equipo · Transparencia · Seguridad</p><p class="mut"><i>Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.</i></p></section>
+V.expediente=()=>band('Expediente de '+esc(DAT.nombre),[DAT.razon,DAT.eslogan,DAT.ubicacion,'Cobertura: '+DAT.cobertura].filter(Boolean).map(esc).join(' · '),`<p style="margin-top:10px"><a href="https://claude.ai/artifact/WbV9GHa3sKHRCmNTUF1zg2" style="color:var(--gold)">Abrir el documento maestro completo (v1.1)</a></p>`)+
+`<main><div class="g2"><section class="card"><h3>Visión</h3><p>${esc(DAT.vision)}</p><h3>Misión</h3><p>${esc(DAT.mision)}</p><h3>Valores</h3><p>${lines(DAT.valores).map(esc).join(' · ')}</p>${DAT.lema?`<p class="mut"><i>${esc(DAT.lema)}</i></p>`:''}<p><button class="s" data-go="empresa">Editar esta información</button></p></section>
 <section class="card"><h3>Contacto comercial</h3><table><tbody>${[['Celular',cel9(DAT.cel)],['WhatsApp',cel9(DAT.wa)],['Correo',DAT.correo],['Ubicación',DAT.ubicacion],['Cobertura',DAT.cobertura]].map(([a,b])=>`<tr><td class="mut">${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</tbody></table><p><a href="${esc(DAT.catalogo)}" target="_blank" rel="noopener">Catálogo de WhatsApp Business</a></p>
-<h3>Equipo inicial</h3><table class="stack"><tbody>${[['Frank','Fundador, dirección general y técnica'],['Hermana','Apoyo administrativo cuando tenga disponibilidad'],['Padre','Maestro de obra, experiencia de campo'],['Compañero 1','Arquitectura y planos estructurales (por entregable)'],['Compañero 2','Instalaciones eléctricas y sanitarias (por entregable)']].map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</tbody></table></section></div>
-<section class="card sec"><h3>Líneas de negocio</h3><div class="org">${[['Diseño arquitectónico','Distribución, planos, fachadas, cortes, 3D'],['Ingeniería estructural','Predimensionamiento, análisis, diseño, memorias, planos. Especialidad a fortalecer'],['Instalaciones eléctricas','Circuitos, alumbrado, tomacorrientes, cuadro de cargas'],['Instalaciones sanitarias','Agua fría, desagüe, ventilación, isometrías'],['Servicios complementarios','Metrados, presupuestos, APU, BIM, compatibilización'],['Ejecución de obras','Línea de crecimiento progresivo']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div>
+<h3>Equipo inicial</h3><table class="stack"><tbody>${pairs(DAT.equipo).map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></section></div>
+<section class="card sec"><h3>Líneas de negocio</h3><div class="org">${pairs(DAT.lineas).map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join('')}</div>
 <p class="note">Los planos que requieran firma deben ser revisados y suscritos por profesionales colegiados habilitados.</p></section>
 <section class="card sec"><h3>Organigrama funcional</h3><div class="org"><div style="grid-column:1/-1;background:var(--navy);color:#fff;border-color:var(--navy)"><b>Gerencia general</b>Dirección estratégica y administración</div>${[['Gestión administrativa','Administración y documentación'],['Gestión comercial','Clientes, ventas y cotizaciones'],['Dirección de ingeniería','Arquitectura y especialidades'],['Gestión de proyectos','Planificación y seguimiento'],['Gestión financiera','Costos, presupuestos y resultados'],['Operaciones','Campo y ejecución de obras'],['Tecnología e IA','Sistemas y automatización'],['Calidad y seguridad','Control y prevención']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div><p class="note">Al inicio todas las áreas están bajo la responsabilidad del fundador.</p></section>
 <div class="g2 sec"><section class="card"><h3>Método de precios (3.1.6)</h3><div class="calc"><div><span>Costo</span><b>externos + horas × S/ ${esc(S.cfg.hora)} + gastos</b></div><div><span>Contingencia</span><b>${esc(S.cfg.cont)}%</b></div><div><span>Margen sobre precio</span><b>${esc(S.cfg.margen)}%</b></div><div><span>IGV</span><b>${esc(S.cfg.igv)}%</b></div><div><span>Paquete licencia</span><b>S/ ${esc(S.cfg.m2)} por m², mínimo ${sol0(S.cfg.min)}</b></div></div>
@@ -489,6 +488,31 @@ V.expediente=()=>band('Expediente de COPRIFAT','Constructora Privada Familia Tur
 └── 12_DOCUMENTACION_LEGAL/</pre><h3 style="margin-top:16px">Recursos</h3><p>Disponible: laptop Acer i5. Sin impresora, estación total, GPS, dron ni oficina: se alquila o terceriza hasta que el uso justifique comprar.</p></section></div>
 <section class="card sec"><h3>Hoja de ruta</h3><div class="org">${[['1. Fundamentos','Identidad, misión, servicios, organización'],['2. Organización operativa','Funciones, colaboradores, entregables'],['3. Gestión financiera','Costos, precios, márgenes, control'],['4. Digitalización e IA','Este aplicativo; luego Odoo y n8n si hace falta'],['5. Producción técnica','Procedimientos de diseño y documentación'],['6. Comercialización','Marketing, clientes, contratos en Puno'],['7. Operación y crecimiento','Obras, calidad, expansión']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div></section></main>`;
 
+
+const EMP=[['Identidad',[['nombre','Nombre comercial'],['razon','Nombre completo o razón social'],['eslogan','Eslogan'],['logo','Logo','logo'],['lema','Frase o lema (opcional)']]],
+ ['Contacto',[['wa','WhatsApp (9 dígitos)','tel'],['cel','Celular para llamadas','tel'],['correo','Correo','email'],['catalogo','Enlace del catálogo de WhatsApp','url',"Cópialo en WhatsApp Business: Herramientas para la empresa › Catálogo › Compartir › Copiar enlace."],['ubicacion','Ubicación'],['cobertura','Cobertura']]],
+ ['Quiénes somos',[['mision','Misión','area'],['vision','Visión','area'],['valores','Valores','area','Uno por línea.']]],
+ ['Página para clientes',[['heroTitulo','Título principal','area','Cada salto de línea se respeta.'],['heroTexto','Texto de presentación','area'],['servicios','Servicios','big','Uno por línea, así: Título: descripción. El primero sale destacado.'],['pasos','Cómo trabajamos','big','Un paso por línea, así: Título: descripción.']]],
+ ['Expediente interno',[['equipo','Equipo','big','Una persona por línea, así: Nombre: rol.'],['lineas','Líneas de negocio','big','Una por línea, así: Título: descripción.']]]];
+V.empresa=()=>{
+  const E=emp||(emp={...DAT}),old=srvVer&&parseFloat(srvVer)<1.5;
+  const fld=([k,l,t='text',h=''])=>{const v=k==='wa'||k==='cel'?cel9(E[k]):E[k];
+    const inp=t==='logo'?`<div class="row" style="align-items:center"><span style="background:#fff;border-radius:8px;padding:6px 10px;display:inline-flex;border:1px solid var(--line)"><img src="${esc(E.logo||LOGO0)}" alt="Logo actual" style="height:52px;width:auto;display:block"></span><label class="btn s" style="margin:0;cursor:pointer;display:inline-flex;align-items:center">Cambiar logo<input type="file" accept="image/png,image/jpeg,image/webp" id="empLogo" style="position:absolute;opacity:0;width:1px;height:1px"></label>${E.logo?'<button type="button" class="s" id="empLogoDel">Usar el logo original</button>':''}</div>`
+      :t==='area'||t==='big'?`<textarea id="emp_${k}" data-e="${k}" style="min-height:${t==='big'?180:100}px">${esc(v)}</textarea>`
+      :`<input id="emp_${k}" data-e="${k}" type="${t}" value="${esc(v)}">`;
+    return `<div class="w">${t==='logo'?`<label>${l}</label>`:`<label for="emp_${k}">${l}</label>`}${inp}${h?`<p class="mut" style="margin:4px 0 0;font-size:14px">${h}</p>`:''}</div>`};
+  return band('Mi empresa','Toda la información que ven tus clientes en la página pública y la que aparece en el Expediente. Cámbiala aquí y pulsa Guardar.')+
+  `<main>${old?`<p class="note" style="border-color:var(--bad);margin-bottom:16px">Para guardar estos cambios tu servidor (Code.gs) necesita la versión 1.5. Ahora tienes la ${esc(srvVer)}.</p>`:''}
+  ${EMP.map(([t,F])=>`<section class="card" style="margin-bottom:16px"><h3>${t}</h3><div class="f">${F.map(fld).join('')}</div></section>`).join('')}
+  <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0"><button type="button" class="p" id="empSave">Guardar cambios</button><button type="button" id="empUndo">Descartar cambios</button><a href="../" target="_blank" rel="noopener" style="align-self:center">Ver la página pública</a></div></main>`;
+};
+async function logoData(file){
+  const img=await new Promise((ok,ko)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+  for(const w of [700,560,440,340]){const sc=Math.min(1,w/img.naturalWidth),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    for(const q of [.88,.78,.68]){const d=c.toDataURL('image/jpeg',q);if(d.length<=46000)return d}}
+  throw 'grande';
+}
 /* ---------- render ---------- */
 function render(){
   if(dlgState)return;
@@ -499,6 +523,8 @@ function render(){
 }
 function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)?h:'inicio';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
+document.addEventListener('change',async e=>{if(e.target.id!=='empLogo'||!e.target.files[0]||!emp)return;
+  try{emp.logo=await logoData(e.target.files[0]);render();toast('Logo listo. Pulsa «Guardar cambios»')}catch(_){toast('No pude usar esa imagen. Prueba con un PNG o JPG')}});
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',async e=>{
@@ -540,14 +566,17 @@ document.addEventListener('click',async e=>{
   if(b.id==='bkCopy'){copy(JSON.stringify(backup(),null,1));return}
   if(b.id==='aiCopyP'){copy(aiPrompt());return}
   if(b.id==='cxSync'){load();return}
-  if(b.id==='datReset'){for(const k in DAT0){const i=$('dat_'+k);if(i)i.value=k==='wa'||k==='cel'?cel9(DAT0[k]):DAT0[k]}return}
-  if(b.id==='datSave'){const d={};for(const k in DAT0)d[k]=$('dat_'+k).value.trim();
-    for(const k of ['wa','cel']){d[k]=d[k].replace(/\D/g,'').slice(-9);if(!/^9\d{8}$/.test(d[k])){toast('El número debe tener 9 dígitos y empezar con 9');$('dat_'+k).focus();return}}
-    if(d.catalogo&&!/^https:\/\//.test(d.catalogo)){toast('El enlace del catálogo debe empezar con https://');$('dat_catalogo').focus();return}
-    b.disabled=true;try{const j=await call({action:'datos',data:d});if(!j.datos)throw 0;DAT={...DAT0,...j.datos};toast('Datos guardados. La página pública ya los muestra')}catch(e){toast(e?.error==='clave'?'Clave incorrecta':'No se pudo guardar. ¿Pegaste el Code.gs 1.4?')}b.disabled=false;return}
+  if(b.id==='empUndo'){emp=null;render();toast('Cambios descartados');return}
+  if(b.id==='empLogoDel'){emp.logo='';render();return}
+  if(b.id==='empSave'){const d={...emp};
+    for(const k of ['wa','cel']){d[k]=String(d[k]||'').replace(/\D/g,'').slice(-9);if(!/^9\d{8}$/.test(d[k])){toast('El número debe tener 9 dígitos y empezar con 9');$('emp_'+k)?.focus();return}}
+    if(d.catalogo&&!/^https:\/\//.test(d.catalogo)){toast('El enlace del catálogo debe empezar con https://');$('emp_catalogo')?.focus();return}
+    b.disabled=true;try{const j=await call({action:'datos',data:d});if(!j.datos)throw 0;DAT={...DAT0,...j.datos};emp=null;applyLogo();render();toast('Guardado. La página pública ya muestra los cambios')}
+    catch(e){b.disabled=false;toast(e?.error==='clave'?'Clave incorrecta':'No se pudo guardar. ¿Pegaste el Code.gs 1.5?')}return}
 });
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
+  if(d.e&&emp){emp[d.e]=t.value;return}
   if(d.c){cot[d.c]=t.value;const o=$('calcOut');if(o)o.innerHTML=calcHTML(calc());return}
   if(d.cfg){S.cfg[d.cfg]=num(t.value);const o=$('calcOut');if(o)o.innerHTML=calcHTML(calc());return}
   if(t.id==='qCli'){qCli=t.value;render();return}
