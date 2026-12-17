@@ -140,6 +140,9 @@ const avance=p=>{const f=p.fases||[];return Math.round(f.filter(Boolean).length/
 /* ---------- conexión con Google Sheets ---------- */
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 const API={url:ls.get('cop_url'),clave:ls.get('cop_clave')};
+const API_DEF='https://script.google.com/macros/s/AKfycbzndqgJyYspHbMDq3giq4R01xFEmCBYbnlcxTRbXeXHctFsk-3Ykw33qz4H2bxg4yXf_w/exec';
+let badKey=false;const locked=()=>!API.url||!API.clave||badKey;
+function lockOut(){try{localStorage.removeItem('cop_clave');localStorage.removeItem('cop_cache')}catch(_){}API.clave='';for(const k of COLS)S[k]=[];lastSync=null}
 let lastSync=null,syncing=false,srvVer='',DRV={};
 const DAT0={  wa:'921299944', cel:'974612971', correo:'coprifat.2@gmail.com', catalogo:'https://wa.me/c/51921299944',  ubicacion:'Puno, Perú', cobertura:'Departamento de Puno',  nombre:'COPRIFAT', razon:'Constructora Privada Familia Turpo', eslogan:'Edificamos tus sueños', logo:'',  lema:'Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.',  vision:'Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.',  mision:'Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.',  valores:'Responsabilidad\nHonestidad\nCompromiso\nCalidad\nInnovación\nTrabajo en equipo\nTransparencia\nSeguridad',  heroTitulo:'Los planos de tu casa,\nlistos para la licencia',  heroTexto:'Diseñamos tu vivienda en el departamento de Puno: arquitectura, estructuras, instalaciones eléctricas y sanitarias, y metrados. Un solo equipo, de principio a fin.',  servicios:'Paquete licencia: Arquitectura, estructuras, instalaciones eléctricas y sanitarias, compatibilizadas y listas para presentar a la municipalidad.\nDiseño arquitectónico: Distribución, fachadas y cortes pensados para tu familia, tu terreno y el clima del altiplano.\nIngeniería estructural: Cimentación, columnas, vigas y losas calculadas según el Reglamento Nacional de Edificaciones.\nInstalaciones eléctricas y sanitarias: Circuitos, tableros, agua fría y caliente, desagüe y ventilación bien resueltos desde el plano.\nMetrados y presupuesto: Cuánto material y cuánto dinero necesitas para construir, partida por partida.\nModelado 3D y expediente técnico: Visualiza tu casa antes de construirla y reúne toda la documentación técnica del proyecto.',  pasos:'Conversamos: Nos cuentas qué casa quieres, cuántos pisos y cuál es tu presupuesto.\nVisitamos tu terreno: Tomamos medidas y revisamos accesos, vecinos y servicios.\nDiseñamos contigo: Te presentamos la propuesta de arquitectura y la ajustamos a tu gusto.\nIngeniería completa: Estructuras, instalaciones y metrados, revisados y compatibilizados.\nEntrega: Recibes tus planos y documentos listos para tramitar la licencia.',  equipo:'Frank: Fundador, dirección general y técnica\nHermana: Apoyo administrativo cuando tenga disponibilidad\nPadre: Maestro de obra, experiencia de campo\nCompañero 1: Arquitectura y planos estructurales (por entregable)\nCompañero 2: Instalaciones eléctricas y sanitarias (por entregable)',  lineas:'Diseño arquitectónico: Distribución, planos, fachadas, cortes, 3D\nIngeniería estructural: Predimensionamiento, análisis, diseño, memorias, planos. Especialidad a fortalecer\nInstalaciones eléctricas: Circuitos, alumbrado, tomacorrientes, cuadro de cargas\nInstalaciones sanitarias: Agua fría, desagüe, ventilación, isometrías\nServicios complementarios: Metrados, presupuestos, APU, BIM, compatibilización\nEjecución de obras: Línea de crecimiento progresivo'};let DAT={...DAT0},emp=null,empDirty=false,datOk=false;
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -155,12 +158,12 @@ async function call(body){
 }
 const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function load(silent){
-  if(!API.url||!API.clave){setDot('off','Sin conectar: entra a Conexión');if(view!=='conexion'&&!silent)location.hash='conexion';return}
+  if(locked()){setDot('off','Acceso restringido');render();return}
   if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
+  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();badKey=false;
     ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
-  catch(e){setDot('off',e?.error==='clave'?'Clave incorrecta: revisa Conexión':'Sin conexión: mostrando la última copia guardada')}
+  catch(e){if(e?.error==='clave'){badKey=true;lockOut();setDot('off','Clave incorrecta');render()}else setDot('off','Sin conexión: mostrando la última copia guardada')}
   finally{syncing=false}
 }
 async function save(col,id,data){
@@ -458,11 +461,18 @@ V.asistente=()=>band('Asistente IA','Prepara tu pregunta con todos los datos del
   <label for="aiQ">Tu pregunta</label><textarea id="aiQ" placeholder="Ej.: ¿Cuál proyecto me deja más margen?">${esc(ai.q)}</textarea>
   <div class="row" style="margin:12px 0"><button class="p" id="aiCopyP">Copiar pregunta con mis datos</button><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Abrir Claude</a><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Abrir ChatGPT</a></div>
   <p class="note">Copias, abres la IA, pegas y envías. Así el aplicativo funciona con cualquier IA, sin depender de una sola.</p></section></main>`;
+V.lock=()=>band('Acceso solo para el equipo','Esta zona es privada de COPRIFAT. Sin la clave no se muestra ningún dato.')+
+  `<main><form class="card" id="cxForm" style="max-width:520px">${badKey?'<p style="color:var(--bad);margin-top:0"><b>Clave incorrecta.</b> Vuelve a escribirla.</p>':''}
+  <div class="f"><div class="w"><label for="cxClave">Clave de acceso</label><input id="cxClave" type="password" autocomplete="current-password" required autofocus></div></div>
+  <details style="margin-top:10px"><summary class="mut">Dirección del servidor (solo si cambió)</summary><input id="cxUrl" type="url" value="${esc(API.url||API_DEF)}" required style="margin-top:8px;width:100%"></details>
+  <div class="row" style="margin-top:14px"><button class="p">Entrar</button></div>
+  <p class="note">¿Eres cliente? <a href="../">Vuelve a la página de COPRIFAT</a> para cotizar o escribirnos.</p></form></main>`;
 V.conexion=()=>band('Conexión con Google Sheets','Tus datos viven en tu hoja de Google. Pega aquí la dirección de tu Apps Script y tu clave (están en la guía de instalación).')+
   `<main><form class="card" id="cxForm"><div class="f"><div class="w"><label for="cxUrl">URL de la aplicación web (termina en /exec)</label><input id="cxUrl" type="url" value="${esc(API.url)}" placeholder="https://script.google.com/macros/s/…/exec" required></div>
   <div class="w"><label for="cxClave">Clave de acceso (hoja Config)</label><input id="cxClave" value="${esc(API.clave)}" autocomplete="off" required></div></div>
   <div class="row" style="margin-top:14px"><button class="p">Guardar y conectar</button><button type="button" id="cxSync">Sincronizar ahora</button><span class="mut" id="cxMsg">${lastSync?'Última sincronización: '+esc(lastSync.toLocaleString('es-PE')):''}</span></div>
-  <p class="note">La clave se guarda solo en este dispositivo. En cada celular o computadora nuevo, entra aquí una vez.</p></form>
+  <p class="note">La clave se guarda solo en este dispositivo. En cada celular o computadora nuevo, entra aquí una vez.</p>
+  <div class="row" style="margin-top:10px"><button type="button" id="cxSalir">Salir de este dispositivo</button><span class="mut">Úsalo si entraste desde un celular o computadora que no es tuyo: borra la clave y los datos guardados aquí.</span></div></form>
   <section class="card sec"><h3>Instalar como ícono</h3><p><b>Android (Chrome):</b> menú ⋮ → «Agregar a pantalla principal» o «Instalar aplicación».<br><b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br><b>Computadora (Chrome o Edge):</b> ícono de instalar en la barra de direcciones.</p></section></main>`;
 V.expediente=()=>band('Expediente de '+esc(DAT.nombre),[DAT.razon,DAT.eslogan,DAT.ubicacion,'Cobertura: '+DAT.cobertura].filter(Boolean).map(esc).join(' · '),`<p style="margin-top:10px"><a href="https://claude.ai/artifact/WbV9GHa3sKHRCmNTUF1zg2" style="color:var(--gold)">Abrir el documento maestro completo (v1.1)</a></p>`)+
 `<main><div class="g2"><section class="card"><h3>Visión</h3><p>${esc(DAT.vision)}</p><h3>Misión</h3><p>${esc(DAT.mision)}</p><h3>Valores</h3><p>${lines(DAT.valores).map(esc).join(' · ')}</p>${DAT.lema?`<p class="mut"><i>${esc(DAT.lema)}</i></p>`:''}<p><button class="s" data-go="empresa">Editar esta información</button></p></section>
@@ -518,6 +528,7 @@ async function logoData(file){
 function render(){
   if(dlgState)return;
   const a=document.activeElement,aid=a&&a.id,ss=a&&a.selectionStart;
+  if(locked()){$('nav').innerHTML='';$('view').innerHTML=V.lock();return}
   $('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${k===view?'on':''}"${k===view?' aria-current="page"':''}>${l}</a>`).join('');
   $('view').innerHTML=V[view]();
   if(aid&&$(aid)){const e=$(aid);e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(_){}}
@@ -567,6 +578,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='bkCopy'){copy(JSON.stringify(backup(),null,1));return}
   if(b.id==='aiCopyP'){copy(aiPrompt());return}
   if(b.id==='cxSync'){load();return}
+  if(b.id==='cxSalir'){lockOut();setDot('off','Acceso restringido');location.hash='inicio';render();toast('Saliste de este dispositivo');return}
   if(b.id==='empUndo'){emp=null;empDirty=false;render();toast('Cambios descartados');return}
   if(b.id==='empLogoDel'){emp.logo='';empDirty=true;render();return}
   if(b.id==='empSave'){const d={...emp};
@@ -596,7 +608,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='aFile'){const fs=[...t.files];t.value='';if(fs.length)aUpload(fs);return}
 });
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='cxForm'){e.preventDefault();API.url=$('cxUrl').value.trim();API.clave=$('cxClave').value.trim().toUpperCase();ls.set('cop_url',API.url);ls.set('cop_clave',API.clave);await load(true);if(lastSync){toast('Conectado');location.hash='inicio'}else toast('No se pudo conectar: revisa la URL y la clave');return}
+  if(e.target.id==='cxForm'){e.preventDefault();badKey=false;API.url=$('cxUrl').value.trim();API.clave=$('cxClave').value.trim().toUpperCase();ls.set('cop_url',API.url);ls.set('cop_clave',API.clave);await load(true);if(lastSync){toast('Conectado');location.hash='inicio'}else toast('No se pudo conectar: revisa la URL y la clave');return}
   if(e.target.id!=='pAdd')return;e.preventDefault();
   const tx=$('pTxt').value.trim();if(!tx)return;
   try{await save('pendientes',null,{texto:tx,area:$('pArea').value.trim()||'General',hecho:false,creado:new Date().toISOString()});}catch(_){}
