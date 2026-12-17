@@ -141,6 +141,8 @@ const avance=p=>{const f=p.fases||[];return Math.round(f.filter(Boolean).length/
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 const API={url:ls.get('cop_url'),clave:ls.get('cop_clave')};
 let lastSync=null,syncing=false,srvVer='',DRV={};
+const DAT0={wa:'928275738',cel:'974612971',correo:'coprifat.2@gmail.com',catalogo:'https://wa.me/c/51928275738',ubicacion:'Puno, Perú',cobertura:'Departamento de Puno'};let DAT={...DAT0};
+const cel9=n=>String(n||'').replace(/\D/g,'').slice(-9).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 const setDot=(c,t)=>{$('dbdot').className='dot '+c;$('dbtxt').textContent=t};
 async function call(body){
   if(!API.url||!API.clave)throw {error:'config'};
@@ -151,7 +153,7 @@ const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function load(silent){
   if(!API.url||!API.clave){setDot('off','Sin conectar: entra a Conexión');if(view!=='conexion'&&!silent)location.hash='conexion';return}
   if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
+  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};DAT={...DAT0,...(j.datos||{})};for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
     ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
   catch(e){setDot('off',e?.error==='clave'?'Clave incorrecta: revisa Conexión':'Sin conexión: mostrando la última copia guardada')}
@@ -457,10 +459,15 @@ V.conexion=()=>band('Conexión con Google Sheets','Tus datos viven en tu hoja de
   <div class="w"><label for="cxClave">Clave de acceso (hoja Config)</label><input id="cxClave" value="${esc(API.clave)}" autocomplete="off" required></div></div>
   <div class="row" style="margin-top:14px"><button class="p">Guardar y conectar</button><button type="button" id="cxSync">Sincronizar ahora</button><span class="mut" id="cxMsg">${lastSync?'Última sincronización: '+esc(lastSync.toLocaleString('es-PE')):''}</span></div>
   <p class="note">La clave se guarda solo en este dispositivo. En cada celular o computadora nuevo, entra aquí una vez.</p></form>
+  <section class="card sec"><h3>Datos de la empresa</h3><p class="mut" style="margin-top:0">Lo que ven los clientes en la página pública. Cámbialos aquí y pulsa Guardar.</p>
+  ${srvVer&&parseFloat(srvVer)<1.4?`<p class="note" style="border-color:var(--bad)">Para guardar estos datos tu servidor (Code.gs) necesita la versión 1.4. Ahora tienes la ${esc(srvVer)}.</p>`:''}
+  <div class="f">${[['wa','WhatsApp (9 dígitos)','tel'],['cel','Celular para llamadas','tel'],['correo','Correo','email'],['catalogo','Enlace del catálogo de WhatsApp','url'],['ubicacion','Ubicación','text'],['cobertura','Cobertura','text']].map(([k,l,t])=>`<div class="w"><label for="dat_${k}">${l}</label><input id="dat_${k}" type="${t}" value="${esc(k==='wa'||k==='cel'?cel9(DAT[k]):DAT[k])}"></div>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button type="button" class="p" id="datSave">Guardar datos</button><button type="button" id="datReset">Volver a los originales</button></div>
+  <p class="note">El catálogo lo copias desde WhatsApp Business: Herramientas para la empresa › Catálogo › Compartir › Copiar enlace.</p></section>
   <section class="card sec"><h3>Instalar como ícono</h3><p><b>Android (Chrome):</b> menú ⋮ → «Agregar a pantalla principal» o «Instalar aplicación».<br><b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br><b>Computadora (Chrome o Edge):</b> ícono de instalar en la barra de direcciones.</p></section></main>`;
 V.expediente=()=>band('Expediente de COPRIFAT','Constructora Privada Familia Turpo · Edificamos tus sueños · Puno, Perú · Cobertura: todo el departamento de Puno.',`<p style="margin-top:10px"><a href="https://claude.ai/artifact/WbV9GHa3sKHRCmNTUF1zg2" style="color:var(--gold)">Abrir el documento maestro completo (v1.1)</a></p>`)+
 `<main><div class="g2"><section class="card"><h3>Visión</h3><p>Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.</p><h3>Misión</h3><p>Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.</p><h3>Valores</h3><p>Responsabilidad · Honestidad · Compromiso · Calidad · Innovación · Trabajo en equipo · Transparencia · Seguridad</p><p class="mut"><i>Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.</i></p></section>
-<section class="card"><h3>Contacto comercial</h3><table><tbody>${[['Celular 1','974 612 971'],['Celular 2','928 275 738'],['Correo','coprifat.2@gmail.com'],['Ubicación','Puno, Perú'],['Cobertura','Departamento de Puno']].map(([a,b])=>`<tr><td class="mut">${a}</td><td><b>${b}</b></td></tr>`).join('')}</tbody></table><p><a href="https://wa.me/c/51928275738">Catálogo de WhatsApp Business</a></p>
+<section class="card"><h3>Contacto comercial</h3><table><tbody>${[['Celular',cel9(DAT.cel)],['WhatsApp',cel9(DAT.wa)],['Correo',DAT.correo],['Ubicación',DAT.ubicacion],['Cobertura',DAT.cobertura]].map(([a,b])=>`<tr><td class="mut">${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</tbody></table><p><a href="${esc(DAT.catalogo)}" target="_blank" rel="noopener">Catálogo de WhatsApp Business</a></p>
 <h3>Equipo inicial</h3><table class="stack"><tbody>${[['Frank','Fundador, dirección general y técnica'],['Hermana','Apoyo administrativo cuando tenga disponibilidad'],['Padre','Maestro de obra, experiencia de campo'],['Compañero 1','Arquitectura y planos estructurales (por entregable)'],['Compañero 2','Instalaciones eléctricas y sanitarias (por entregable)']].map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</tbody></table></section></div>
 <section class="card sec"><h3>Líneas de negocio</h3><div class="org">${[['Diseño arquitectónico','Distribución, planos, fachadas, cortes, 3D'],['Ingeniería estructural','Predimensionamiento, análisis, diseño, memorias, planos. Especialidad a fortalecer'],['Instalaciones eléctricas','Circuitos, alumbrado, tomacorrientes, cuadro de cargas'],['Instalaciones sanitarias','Agua fría, desagüe, ventilación, isometrías'],['Servicios complementarios','Metrados, presupuestos, APU, BIM, compatibilización'],['Ejecución de obras','Línea de crecimiento progresivo']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div>
 <p class="note">Los planos que requieran firma deben ser revisados y suscritos por profesionales colegiados habilitados.</p></section>
@@ -533,6 +540,11 @@ document.addEventListener('click',async e=>{
   if(b.id==='bkCopy'){copy(JSON.stringify(backup(),null,1));return}
   if(b.id==='aiCopyP'){copy(aiPrompt());return}
   if(b.id==='cxSync'){load();return}
+  if(b.id==='datReset'){for(const k in DAT0){const i=$('dat_'+k);if(i)i.value=k==='wa'||k==='cel'?cel9(DAT0[k]):DAT0[k]}return}
+  if(b.id==='datSave'){const d={};for(const k in DAT0)d[k]=$('dat_'+k).value.trim();
+    for(const k of ['wa','cel']){d[k]=d[k].replace(/\D/g,'').slice(-9);if(!/^9\d{8}$/.test(d[k])){toast('El número debe tener 9 dígitos y empezar con 9');$('dat_'+k).focus();return}}
+    if(d.catalogo&&!/^https:\/\//.test(d.catalogo)){toast('El enlace del catálogo debe empezar con https://');$('dat_catalogo').focus();return}
+    b.disabled=true;try{const j=await call({action:'datos',data:d});if(!j.datos)throw 0;DAT={...DAT0,...j.datos};toast('Datos guardados. La página pública ya los muestra')}catch(e){toast(e?.error==='clave'?'Clave incorrecta':'No se pudo guardar. ¿Pegaste el Code.gs 1.4?')}b.disabled=false;return}
 });
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
