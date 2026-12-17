@@ -113,13 +113,13 @@ dialog form{padding:20px}
 <div id="toast" role="status"></div>
 <script>
 {
-const VIEWS=[['inicio','Inicio'],['clientes','Clientes'],['cotizar','Cotizar'],['proyectos','Proyectos'],['finanzas','Finanzas'],['equipo','Entregables'],['asistente','Asistente IA'],['expediente','Expediente'],['conexion','Conexión']];
-const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes'];
+const VIEWS=[['inicio','Inicio'],['clientes','Clientes'],['cotizar','Cotizar'],['proyectos','Proyectos'],['finanzas','Finanzas'],['equipo','Entregables'],['archivos','Archivos'],['asistente','Asistente IA'],['expediente','Expediente'],['conexion','Conexión']];
+const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes','archivos'];
 const FASES=['Recopilación de información','Levantamiento del terreno','Necesidades del cliente','Diseño arquitectónico','Desarrollo estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Compatibilización','Revisión y documentación final'];
 const SERV=['Paquete licencia (arq + est + IE + IS)','Diseño arquitectónico','Ingeniería estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Modelado BIM','Expediente técnico','Ejecución de obra'];
 const DIST=['Puno','Juliaca','Ilave','Azángaro','Ayaviri','Juli','Yunguyo','Lampa','Huancané','Putina','Macusani','Sandia','Moho','Desaguadero','Chucuito'];
 const DEF={hora:30,cont:5,margen:20,igv:18,m2:55,min:4500};
-const S={clientes:[],cotizaciones:[],proyectos:[],movimientos:[],entregables:[],pendientes:[],cfg:{...DEF}};
+const S={clientes:[],cotizaciones:[],proyectos:[],movimientos:[],entregables:[],pendientes:[],archivos:[],cfg:{...DEF}};
 const loaded={};let db=null,view='inicio',dlgState=null;
 const $=i=>document.getElementById(i);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -140,7 +140,7 @@ const avance=p=>{const f=p.fases||[];return Math.round(f.filter(Boolean).length/
 /* ---------- conexión con Google Sheets ---------- */
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
 const API={url:ls.get('cop_url'),clave:ls.get('cop_clave')};
-let lastSync=null,syncing=false;
+let lastSync=null,syncing=false,srvVer='',DRV={};
 const setDot=(c,t)=>{$('dbdot').className='dot '+c;$('dbtxt').textContent=t};
 async function call(body){
   if(!API.url||!API.clave)throw {error:'config'};
@@ -151,7 +151,7 @@ const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function load(silent){
   if(!API.url||!API.clave){setDot('off','Sin conectar: entra a Conexión');if(view!=='conexion'&&!silent)location.hash='conexion';return}
   if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
+  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();
     ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
   catch(e){setDot('off',e?.error==='clave'?'Clave incorrecta: revisa Conexión':'Sin conexión: mostrando la última copia guardada')}
@@ -193,6 +193,10 @@ const SCH={
   ['especialidad','Especialidad','select',0,['Arquitectura','Estructuras','Eléctricas','Sanitarias','Metrados','Topografía','Impresión','Otro']],
   ['descripcion','Entregable (alcance)','text',1],['precio','Precio acordado (S/)','number'],['plazo','Plazo','date'],
   ['estado','Estado','select',0,['Alcance definido','Asignado','En revisión','Aprobado','Pagado']]]},
+ archivos:{t:'archivo',f:()=>[
+  ['nombre','Nombre del archivo','text',1],['categoria','Tipo','select',0,ACAT],['proyectoId','Proyecto','select',0,pryOpts()],
+  ['clienteId','Cliente','select',0,cliOpts()],['estado','Estado','select',0,AEST],['version','Versión','number'],
+  ['url','Enlace (Drive u otro)','url'],['notas','Qué quieres mejorar o notas','area']]},
 };
 function openForm(col,id,preset){
   const sc=SCH[col],o=id?{...byId(col,id)}:{...(preset||{})};
@@ -244,7 +248,7 @@ async function aprobarCot(id){
 
 /* ---------- vistas ---------- */
 const band=(t,s,extra='')=>`<div class="band"><div class="in"><h1>${t}</h1><p>${s}</p>${extra}</div></div>`;
-const tagE=e=>{const m={Ganado:'ok',Aprobada:'ok',Pagado:'ok',Aprobado:'ok',Entregado:'ok',Perdido:'b',Rechazada:'b',Pausado:'b','En revisión':'w',Enviada:'w',Cotizado:'w',Asignado:'w'};return `<span class="tag ${m[e]||''}">${esc(e||'—')}</span>`};
+const tagE=e=>{const m={Ganado:'ok',Aprobada:'ok',Pagado:'ok',Aprobado:'ok',Entregado:'ok',Perdido:'b',Rechazada:'b',Pausado:'b','En revisión':'w',Enviada:'w',Cotizado:'w',Asignado:'w',Mejorado:'ok','Versión final':'ok','Por mejorar':'w','En mejora':'w'};return `<span class="tag ${m[e]||''}">${esc(e||'—')}</span>`};
 const mes=()=>hoy().slice(0,7);
 function totals(){
   const m=mes();let ing=0,egr=0,ingT=0,egrT=0;
@@ -372,6 +376,73 @@ V.equipo=()=>{
   <div class="card">${L.length?`<table class="stack"><thead><tr><th>Entregable</th><th>Colaborador</th><th>Proyecto</th><th>Plazo</th><th class="r">Precio</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(e=>{const d=days(e.plazo),late=d!==null&&d<0&&!['Aprobado','Pagado'].includes(e.estado);const nx=EST[EST.indexOf(e.estado)+1];
   return `<tr><td><b>${esc(e.descripcion)}</b><div class="mut">${esc(e.especialidad||'')}</div></td><td>${esc(e.colaborador)}</td><td>${esc(pryLabel(e.proyectoId))}</td><td style="${late?'color:var(--bad)':''}">${fdate(e.plazo)}</td><td class="r">${sol(e.precio)}</td><td>${tagE(e.estado)}</td><td class="r">${nx?`<button class="s g" data-adv="${esc(e.id)}">${nx==='Pagado'?'Pagar':nx}</button> `:''}<button class="s" data-edit="entregables" data-id="${esc(e.id)}">Editar</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Sin entregables. Asigna el primero a un colaborador.</div>'}</div></main>`;
 };
+/* ---------- archivos ---------- */
+const ACAT=['Contratos','Cotizaciones','Entrevistas y fichas','Planos','Memorias y metrados','Formatos y plantillas','Comprobantes','Fotos y levantamiento','Otros'];
+const AEST=['Original','Por mejorar','En mejora','Mejorado','Versión final'];
+const AMAX=25*1024*1024;
+let arch={carpeta:'',categoria:'Contratos',proyectoId:'',clienteId:'',estado:'Original',notas:'',link:'',linkNom:'',fCat:'todos',fEst:'todos',q:'',busy:'',origen:null};
+const kb=n=>{n=num(n);return n>=1048576?(n/1048576).toFixed(1)+' MB':n?Math.max(1,Math.round(n/1024))+' KB':''};
+const aIcon=a=>{const t=String(a.tipo||a.archivo||a.nombre||'').toLowerCase();return /pdf/.test(t)?'PDF':/sheet|excel|xls|csv/.test(t)?'XLS':/word|doc/.test(t)?'DOC':/image|jpe?g|png|webp|heic/.test(t)?'IMG':/dwg|dxf|acad/.test(t)?'CAD':/rvt|ifc|skp/.test(t)?'BIM':a.driveId?'ARCH':'LINK'};
+V.archivos=()=>{
+  const q=arch.q.trim().toLowerCase();
+  const L=S.archivos.filter(a=>(arch.fCat==='todos'||a.categoria===arch.fCat)&&(arch.fEst==='todos'||a.estado===arch.fEst)&&(!q||[a.nombre,a.notas,a.archivo,pryLabel(a.proyectoId),cliName(a.clienteId)].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.creado).localeCompare(String(a.creado)));
+  const cnt=c=>S.archivos.filter(a=>a.categoria===c).length,pm=S.archivos.filter(a=>a.estado==='Por mejorar').length;
+  const old=srvVer&&parseFloat(srvVer)<1.2;
+  const o=arch.origen&&byId('archivos',arch.origen);
+  return band('Archivos y formatos','Tus contratos, cotizaciones, entrevistas, planos y formatos, guardados en tu Google Drive y ordenados con la estructura de carpetas de COPRIFAT.',
+  `<div class="kpis"><div class="kpi"><div class="l">Archivos</div><div class="n">${S.archivos.length}</div></div><div class="kpi"><div class="l">Por mejorar</div><div class="n">${pm}</div></div><div class="kpi"><div class="l">Mejorados o finales</div><div class="n g">${S.archivos.filter(a=>a.estado==='Mejorado'||a.estado==='Versión final').length}</div></div></div>`)+
+  `<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para subir archivos</h3><p>Tu servidor (Code.gs) es la versión ${esc(srvVer)}. Para guardar archivos en Drive necesita la versión 1.2:</p><ol><li>Abre tu hoja <b>COPRIFAT – Base de datos</b> → <b>Extensiones → Apps Script</b>.</li><li>Borra todo, pega el <b>Code.gs nuevo</b> y guarda (💾).</li><li>Elige la función <b>instalar</b> y presiona <b>▶ Ejecutar</b>. Acepta el permiso nuevo de Google Drive.</li><li><b>Implementar → Administrar implementaciones → ✏️ → Versión: Nueva versión → Implementar</b>. La URL no cambia.</li></ol><p class="mut">Mientras tanto puedes registrar archivos por enlace.</p></section>`:''}
+  <section class="card" style="margin-bottom:16px"><h3>Carpeta conectada</h3>
+  ${DRV.url?`<p style="margin-top:0">Tus archivos se guardan en <a href="${esc(DRV.url)}" target="_blank" rel="noopener"><b>${esc(DRV.nombre||'tu carpeta de Drive')}</b></a>. Si esa carpeta está sincronizada con tu laptop (Google Drive para escritorio), lo que subas aquí aparece en la laptop, y lo que pongas en la laptop lo traes con <b>Traer archivos nuevos</b>.</p>`:`<p style="margin-top:0">Aún no hay carpeta. Pega el enlace de la carpeta de Drive que ya usas (la que sincronizas con tu laptop). Si no pegas ninguna, se crea una carpeta <b>COPRIFAT</b> en tu Drive al subir el primer archivo.</p>`}
+  <div class="row"><input id="aCarp" data-a="carpeta" type="url" value="${esc(arch.carpeta)}" placeholder="https://drive.google.com/drive/folders/…" style="flex:1;min-width:220px" aria-label="Enlace de la carpeta de Drive"><button class="s" id="aCarpSave"${old?' disabled':''}>${DRV.url?'Cambiar carpeta':'Usar esta carpeta'}</button><button class="p" id="aScan"${arch.busy||old?' disabled':''}>Traer archivos nuevos</button></div></section>
+  <div class="g2"><section class="card"><h3>${o?'Subir versión mejorada de «'+esc(o.nombre)+'»':'Subir archivo'}</h3>
+  <div class="f"><div><label for="aCat">Tipo</label><select id="aCat" data-a="categoria">${opt(ACAT,arch.categoria)}</select></div>
+  <div><label for="aEst">Estado</label><select id="aEst" data-a="estado">${opt(AEST,arch.estado)}</select></div>
+  <div><label for="aPry">Proyecto</label><select id="aPry" data-a="proyectoId">${opt(pryOpts(),arch.proyectoId)}</select></div>
+  <div><label for="aCli">Cliente</label><select id="aCli" data-a="clienteId">${opt(cliOpts(),arch.clienteId)}</select></div>
+  <div class="w"><label for="aNot">Qué quieres mejorar o notas (opcional)</label><textarea id="aNot" data-a="notas" placeholder="Ej.: darle formato con el logo, agregar cláusula de pagos por avance">${esc(arch.notas)}</textarea></div></div>
+  <input type="file" id="aFile" multiple hidden>
+  <div class="row" style="margin-top:14px"><button class="p" id="aPick"${arch.busy||old?' disabled':''}>${arch.busy?esc(arch.busy):'Elegir archivos y subir'}</button>${o?'<button class="s" id="aCancelV">Cancelar versión</button>':''}</div>
+  <p class="note">Se guarda en: ${esc(DRV.nombre||'COPRIFAT')}/${esc(arch.proyectoId&&pry(arch.proyectoId)?'04_PROYECTOS/'+pry(arch.proyectoId).codigo+'…/'+arch.categoria:({'Contratos':'12_DOCUMENTACION_LEGAL','Cotizaciones':'07_COMERCIAL','Entrevistas y fichas':'03_CLIENTES','Planos':'05_INGENIERIA','Memorias y metrados':'05_INGENIERIA','Formatos y plantillas':'02_ADMINISTRACION','Comprobantes':'06_FINANZAS','Fotos y levantamiento':'05_INGENIERIA','Otros':'02_ADMINISTRACION'}[arch.categoria]+'/'+arch.categoria))}. Hasta 25 MB por archivo: PDF, Word, Excel, fotos, DWG, etc.</p></section>
+  <section class="card"><h3>Archivo pesado o que ya está en Drive</h3><p class="mut" style="margin-top:0">Para planos de más de 25 MB: súbelos a Drive tú mismo y pega aquí el enlace. Usa el tipo, proyecto y estado de la izquierda.</p>
+  <div class="f"><div class="w"><label for="aLinkN">Nombre</label><input id="aLinkN" data-a="linkNom" value="${esc(arch.linkNom)}" placeholder="Plano de arquitectura PRY-001"></div>
+  <div class="w"><label for="aLink">Enlace</label><input id="aLink" data-a="link" type="url" value="${esc(arch.link)}" placeholder="https://drive.google.com/…"></div></div>
+  <div class="row" style="margin-top:14px"><button class="s" id="aLinkSave">Registrar enlace</button></div>
+  <h3 style="margin-top:20px">Cómo se mejoran</h3><ol style="margin:0;padding-inline-start:20px"><li>Marca el archivo como <b>Por mejorar</b> y escribe qué quieres cambiar.</li><li>Toca <b>Mejorar con IA</b>: se copia el pedido. Ábrelo en Claude, pégalo y adjunta el archivo.</li><li>Sube el resultado con <b>Subir versión</b>: queda como versión 2, 3… y el original se conserva.</li></ol></section></div>
+  <section class="card sec"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Mis archivos</h3><span class="sp"></span>
+  <input id="aQ" type="search" placeholder="Buscar" value="${esc(arch.q)}" style="width:auto;max-width:100%" aria-label="Buscar archivos">
+  <select id="aFCat" style="width:auto;max-width:100%" aria-label="Filtrar por tipo">${opt([['todos','Todos los tipos'],...ACAT.map(c=>[c,c+' ('+cnt(c)+')'])],arch.fCat)}</select>
+  <select id="aFEst" style="width:auto;max-width:100%" aria-label="Filtrar por estado">${opt([['todos','Todos los estados'],...AEST],arch.fEst)}</select></div>
+  ${L.length?`<table class="stack"><thead><tr><th>Archivo</th><th>Tipo</th><th>Proyecto o cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><span class="tag">${aIcon(a)}</span> ${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener"><b>${esc(a.nombre)}</b></a>`:`<b>${esc(a.nombre)}</b>`}<div class="mut">v${esc(a.version||1)} · ${fdate(String(a.creado||'').slice(0,10))}${a.tamano?' · '+kb(a.tamano):''}${a.notas?' · '+esc(String(a.notas).slice(0,80)):''}</div></td><td>${esc(a.categoria)}</td><td>${esc(a.proyectoId?pryLabel(a.proyectoId):cliName(a.clienteId)||'General')}</td><td>${tagE(a.estado)}</td><td class="r"><button class="s g" data-aai="${esc(a.id)}">Mejorar con IA</button> <button class="s" data-aver="${esc(a.id)}">Subir versión</button> <button class="s" data-edit="archivos" data-id="${esc(a.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">${S.archivos.length?'Ningún archivo coincide con el filtro.':'Aún no hay archivos. Sube tu primer contrato, cotización o plano.'}</div>`}
+  <p class="note">Eliminar un archivo aquí solo lo quita de la lista: el archivo sigue en tu Drive y en tu laptop.</p></section></main>`;
+};
+function aPrompt(a){
+  const tip={'Contratos':'Revisa que tenga partes, objeto, alcance, plazos, forma de pago por avance, entregables, penalidades, propiedad de los planos, resolución de conflictos y firmas, conforme a la normativa peruana. Señala cláusulas faltantes o riesgosas.','Cotizaciones':'Ordénala con alcance, exclusiones, plazos, forma de pago, validez de la oferta, montos con y sin IGV, y datos de contacto.','Entrevistas y fichas':'Conviértela en una ficha de entrevista al cliente completa para diseñar una vivienda: familia, terreno, necesidades por ambiente, presupuesto, plazos y estilo.','Planos':'Revisa el rotulado, la nomenclatura, la lista de láminas y lo que falta para presentarlo a la municipalidad. Si no puedes ver el dibujo, dime qué revisar.','Memorias y metrados':'Revisa estructura, partidas, unidades y la claridad de la memoria descriptiva.','Formatos y plantillas':'Mejora su estructura y deja campos para completar.'}[a.categoria]||'Mejora su estructura, claridad y presentación.';
+  return `Soy Frank, de COPRIFAT (Constructora Privada Familia Turpo, Puno, Perú; eslogan «Edificamos tus sueños»; contacto 974 612 971 · coprifat.2@gmail.com). Hacemos diseño de viviendas, estructuras, instalaciones y metrados.
+
+Te adjunto mi archivo «${a.nombre}» (tipo: ${a.categoria}${a.proyectoId?', proyecto '+pryLabel(a.proyectoId):''}${a.clienteId?', cliente '+cliName(a.clienteId):''}, versión ${a.version||1}).
+
+Quiero mejorarlo. ${a.notas?'Lo que quiero cambiar: '+a.notas+'\n\n':''}${tip}
+
+Devuélveme la versión mejorada completa, lista para usar, en el mismo formato (Word, Excel o PDF) con la marca de COPRIFAT, y una lista corta de los cambios. Responde en español.`;
+}
+function readB64(f){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ko;r.readAsDataURL(f)})}
+async function aUpload(files){
+  if(!API.url){toast('Primero conecta tu hoja en Conexión');return}
+  const o=arch.origen&&byId('archivos',arch.origen);let n=0,i=0;
+  for(const f of files){i++;
+    if(f.size>AMAX){toast(f.name+': pesa más de 25 MB. Súbelo a Drive y registra el enlace.');continue}
+    arch.busy=`Subiendo ${i} de ${files.length}…`;render();
+    try{const b64=await readB64(f);
+      const data=o?{nombre:o.nombre+' (v'+(num(o.version||1)+1)+')',categoria:o.categoria,proyectoId:o.proyectoId||'',clienteId:o.clienteId||'',estado:'Mejorado',version:num(o.version||1)+1,origenId:o.id,notas:arch.notas}
+        :{nombre:f.name.replace(/\.[^.]+$/,''),categoria:arch.categoria,proyectoId:arch.proyectoId,clienteId:arch.clienteId,estado:arch.estado,version:1,notas:arch.notas};
+      const j=await call({action:'upload',data,file:{name:f.name,mime:f.type||'application/octet-stream',b64}});
+      S.archivos.push(j.row);n++;
+    }catch(e){toast(e?.error==='clave'?'Clave incorrecta':String(e?.error||'').includes('autoriz')||String(e?.error||'').includes('DriveApp')?'Falta dar permiso de Drive: revisa los pasos arriba':'No se pudo subir '+f.name)}
+  }
+  if(n&&o&&o.estado!=='Mejorado'){try{await patch('archivos',o.id,{estado:'Mejorado'})}catch(_){}}
+  arch.busy='';if(n){arch.notas='';arch.origen=null}render();if(n)toast(n+' archivo(s) guardado(s) en tu Drive');
+}
 let ai={q:'',out:'',busy:false,src:[]};
 const PRESETS=[['Resumen gerencial','Haz un resumen gerencial de COPRIFAT hoy: proyectos, dinero, alertas y las 3 acciones más importantes de esta semana.'],['Cobranzas','¿A quién le falta pagar y cuánto? Sugiere un mensaje cordial de WhatsApp para recordar el pago.'],['Propuesta comercial','Redacta una propuesta comercial breve y profesional para la cotización más reciente, lista para enviar por WhatsApp o correo.'],['Formalización','Según los pendientes, ¿qué me falta para formalizar COPRIFAT y en qué orden lo hago?']];
 V.asistente=()=>band('Asistente IA','Prepara tu pregunta con todos los datos del aplicativo y pégala en la IA que uses (Claude, ChatGPT, Gemini…).')+
@@ -439,6 +510,17 @@ document.addEventListener('click',async e=>{
   if(d.pdel){if(b.dataset.c){del('pendientes',d.pdel)}else{b.dataset.c=1;b.textContent='¿Eliminar?'}return}
   if(d.adv){const x=byId('entregables',d.adv),nx=EST[EST.indexOf(x.estado)+1];if(!nx)return;b.disabled=true;await patch('entregables',d.adv,{estado:nx});if(nx==='Pagado')autoPago(d.adv,x);return}
   if(d.pre){ai.q=PRESETS[d.pre][1];$('aiQ').value=ai.q;return}
+  if(d.aai){copy(aPrompt(byId('archivos',d.aai)));if(byId('archivos',d.aai).estado==='Original')patch('archivos',d.aai,{estado:'En mejora'}).catch(()=>{});toast('Pedido copiado: pégalo en Claude y adjunta el archivo');return}
+  if(d.aver){arch.origen=d.aver;render();scrollTo(0,0);toast('Elige el archivo mejorado');return}
+  if(b.id==='aPick'){$('aFile').click();return}
+  if(b.id==='aCancelV'){arch.origen=null;render();return}
+  if(b.id==='aCarpSave'){const u=arch.carpeta.trim();if(!/folders\/|[?&]id=/.test(u)){toast('Pega el enlace de una carpeta de Drive (contiene /folders/)');return}
+    b.disabled=true;try{const j=await call({action:'carpeta',url:u});DRV=j.drive;arch.carpeta='';render();toast('Carpeta conectada: '+DRV.nombre)}catch(e){b.disabled=false;toast(e?.error==='clave'?'Clave incorrecta':'No pude abrir esa carpeta. Revisa que sea de la cuenta de COPRIFAT')}return}
+  if(b.id==='aScan'){arch.busy='Revisando tu carpeta…';render();
+    try{const j=await call({action:'escanear'});S.archivos.push(...j.nuevos);toast(j.nuevos.length?j.nuevos.length+' archivo(s) nuevo(s) agregado(s)'+(j.incompleto?'. Toca otra vez para seguir':''):'No hay archivos nuevos en la carpeta')}catch(e){toast(e?.error==='clave'?'Clave incorrecta':'No se pudo revisar la carpeta')}
+    arch.busy='';render();return}
+  if(b.id==='aLinkSave'){const u=arch.link.trim();if(!/^https?:\/\//.test(u)){toast('Pega un enlace que empiece con https://');return}
+    b.disabled=true;try{await save('archivos',null,{nombre:arch.linkNom.trim()||'Archivo enlazado',categoria:arch.categoria,proyectoId:arch.proyectoId,clienteId:arch.clienteId,estado:arch.estado,version:1,notas:arch.notas,url:u,creado:new Date().toISOString()});arch.link='';arch.linkNom='';arch.notas='';render();toast('Enlace registrado')}catch(_){b.disabled=false}return}
   if(b.id==='cotSave'){const r=calc(),c=nextCode('cotizaciones','COT');b.disabled=true;
     try{await save('cotizaciones',null,{codigo:c,fecha:hoy(),clienteId:cot.clienteId,servicio:cot.servicio,proyecto:cot.proyecto,ubicacion:cot.ubicacion,area:num(cot.area),modo:cot.modo,externos:num(cot.externos),horas:num(cot.horas),gastos:num(cot.gastos),costo:Math.round(r.costo*100)/100,sub:Math.round(r.sub*100)/100,igv:Math.round(r.igv*100)/100,total:Math.round(r.total*100)/100,estado:'Borrador',creado:new Date().toISOString()});
       if(cot.clienteId){const cl=byId('clientes',cot.clienteId);if(cl&&(!cl.estado||cl.estado==='Prospecto'))await patch('clientes',cot.clienteId,{estado:'Cotizado'})}
@@ -456,12 +538,17 @@ document.addEventListener('input',e=>{
   if(d.cfg){S.cfg[d.cfg]=num(t.value);const o=$('calcOut');if(o)o.innerHTML=calcHTML(calc());return}
   if(t.id==='qCli'){qCli=t.value;render();return}
   if(t.id==='aiQ'){ai.q=t.value;return}
+  if(d.a){arch[d.a]=t.value;if(t.tagName==='SELECT')render();return}
+  if(t.id==='aQ'){arch.q=t.value;render();return}
 });
 document.addEventListener('change',async e=>{
   const t=e.target,d=t.dataset;
   if(d.fase!==undefined){const p=pry(d.id);const f=FASES.map((_,i)=>!!(p.fases||[])[i]);f[+d.fase]=t.checked;await patch('proyectos',d.id,{fases:f});return}
   if(d.pend){await patch('pendientes',d.pend,{hecho:t.checked});return}
   if(t.id==='fFil'){fFil=t.value;render();return}
+  if(t.id==='aFCat'){arch.fCat=t.value;render();return}
+  if(t.id==='aFEst'){arch.fEst=t.value;render();return}
+  if(t.id==='aFile'){const fs=[...t.files];t.value='';if(fs.length)aUpload(fs);return}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id==='cxForm'){e.preventDefault();API.url=$('cxUrl').value.trim();API.clave=$('cxClave').value.trim().toUpperCase();ls.set('cop_url',API.url);ls.set('cop_clave',API.clave);await load(true);if(lastSync){toast('Conectado');location.hash='inicio'}else toast('No se pudo conectar: revisa la URL y la clave');return}
