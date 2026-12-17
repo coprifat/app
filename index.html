@@ -89,16 +89,16 @@ footer a{color:#b9c4dc}
 </head>
 <body>
 <header><div class="wrap bar">
-  <a href="#inicio" aria-label="COPRIFAT, inicio"><img src="logo.jpg" alt="COPRIFAT, Edificamos tus sueños" width="162" height="44"></a>
-  <nav aria-label="Secciones"><a href="#servicios">Servicios</a><a href="#proceso">Cómo trabajamos</a><a href="#cotizar">Cotiza</a><a href="#contacto">Contacto</a></nav>
+  <a href="#inicio" aria-label="COPRIFAT, inicio"><img id="hdLogo" src="logo.jpg" alt="COPRIFAT, Edificamos tus sueños" width="162" height="44"></a>
+  <nav aria-label="Secciones"><a href="#servicios">Servicios</a><a href="#proceso">Cómo trabajamos</a><a href="#cotizar">Cotiza</a><a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a></nav>
   <a class="btn y" href="#cotizar" style="padding:10px 16px">Cotiza gratis</a>
 </div></header>
 
 <main id="inicio">
 <section class="hero"><div class="wrap">
-  <div class="eye">Edificamos tus sueños</div>
-  <h1>Los planos de tu casa,<br>listos para la licencia</h1>
-  <p class="lead">Diseñamos tu vivienda en el departamento de Puno: arquitectura, estructuras, instalaciones eléctricas y sanitarias, y metrados. Un solo equipo, de principio a fin.</p>
+  <div class="eye" data-t="eslogan">Edificamos tus sueños</div>
+  <h1 id="heroT">Los planos de tu casa,<br>listos para la licencia</h1>
+  <p class="lead" data-t="heroTexto">Diseñamos tu vivienda en el departamento de Puno: arquitectura, estructuras, instalaciones eléctricas y sanitarias, y metrados. Un solo equipo, de principio a fin.</p>
   <div class="cta"><a class="btn y" href="#cotizar">Pide tu cotización</a><a class="btn o" id="waHero" data-wa href="https://wa.me/51928275738" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>
   <svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2"><path d="M20 190V90l60-50 60 50v100M50 190v-60h60v60M80 40V10M140 190V70h40v120M150 90h20M150 115h20M150 140h20M30 110h20M30 135h20"/></svg>
 </div></section>
@@ -107,7 +107,7 @@ footer a{color:#b9c4dc}
   <div class="kick">Servicios</div>
   <h2>Todo lo que necesitas para construir con seguridad</h2>
   <p class="intro">Puedes pedir el paquete completo para tramitar tu licencia de edificación o solo la especialidad que te falta.</p>
-  <div class="grid">
+  <div class="grid" id="servGrid">
     <div class="card main"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12M9 21v-7h6v7"/></svg></div><span class="tag">Más pedido</span><h3>Paquete licencia</h3><p>Arquitectura, estructuras, instalaciones eléctricas y sanitarias, compatibilizadas y listas para presentar a la municipalidad.</p></div>
     <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM3 12h9V3M12 12v9"/></svg></div><h3>Diseño arquitectónico</h3><p>Distribución, fachadas y cortes pensados para tu familia, tu terreno y el clima del altiplano.</p></div>
     <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 20V8M18 20V8M4 8h16M9 8l3-4 3 4"/></svg></div><h3>Ingeniería estructural</h3><p>Cimentación, columnas, vigas y losas calculadas según el Reglamento Nacional de Edificaciones.</p></div>
@@ -121,7 +121,7 @@ footer a{color:#b9c4dc}
   <div class="kick">Cómo trabajamos</div>
   <h2>De la idea a los planos, paso a paso</h2>
   <p class="intro">Te mantenemos al tanto en cada etapa y revisamos contigo antes de avanzar a la siguiente.</p>
-  <ol class="steps">
+  <ol class="steps" id="pasosL">
     <li><b>Conversamos</b><span>Nos cuentas qué casa quieres, cuántos pisos y cuál es tu presupuesto.</span></li>
     <li><b>Visitamos tu terreno</b><span>Tomamos medidas y revisamos accesos, vecinos y servicios.</span></li>
     <li><b>Diseñamos contigo</b><span>Te presentamos la propuesta de arquitectura y la ajustamos a tu gusto.</span></li>
@@ -171,7 +171,19 @@ footer a{color:#b9c4dc}
   </div>
 </div></section>
 
-<section class="s alt" id="contacto"><div class="wrap">
+<section class="s alt" id="nosotros"><div class="wrap">
+  <div class="kick">Nosotros</div>
+  <h2>Quiénes somos</h2>
+  <p class="intro" data-t="razonIntro">COPRIFAT, Constructora Privada Familia Turpo. Una empresa familiar de Puno que diseña y construye con responsabilidad.</p>
+  <div class="grid">
+    <div class="card"><h3>Misión</h3><p data-t="mision">Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.</p></div>
+    <div class="card"><h3>Visión</h3><p data-t="vision">Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.</p></div>
+    <div class="card"><h3>Valores</h3><p id="valoresP">Responsabilidad · Honestidad · Compromiso · Calidad · Innovación · Trabajo en equipo · Transparencia · Seguridad</p></div>
+  </div>
+  <p id="lemaP" style="margin-top:22px;font:600 20px 'Source Serif 4',Georgia,serif;color:var(--navy)"><i>Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.</i></p>
+</div></section>
+
+<section class="s" id="contacto"><div class="wrap">
   <div class="kick">Contacto</div>
   <h2>Hablemos de tu proyecto</h2>
   <p class="intro">Atendemos en todo el departamento de Puno. Escríbenos o llámanos, respondemos el mismo día.</p>
@@ -184,7 +196,7 @@ footer a{color:#b9c4dc}
 </div></section>
 </main>
 
-<footer><div class="wrap"><span>© <span id="yr">2026</span> COPRIFAT · Constructora Privada Familia Turpo · Puno, Perú</span><span style="margin-inline-start:auto"><a href="panel/">Acceso del equipo</a></span></div></footer>
+<footer><div class="wrap"><span>© <span id="yr">2026</span> <span id="footN">COPRIFAT · Constructora Privada Familia Turpo · Puno, Perú</span></span><span style="margin-inline-start:auto"><a href="panel/">Acceso del equipo</a></span></div></footer>
 <a class="wa" id="waFab" data-wa href="https://wa.me/51928275738" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.1 1.3Z"/></svg></a>
 
 <script>
@@ -192,6 +204,25 @@ footer a{color:#b9c4dc}
 /* Dirección del servidor (Apps Script, termina en /exec). Si está vacía, las solicitudes van por WhatsApp. */
 const API_URL='https://script.google.com/macros/s/AKfycbzndqgJyYspHbMDq3giq4R01xFEmCBYbnlcxTRbXeXHctFsk-3Ykw33qz4H2bxg4yXf_w/exec';
 let WA='51928275738';
+/* Información de la empresa: se edita en el panel, pestaña «Mi empresa». */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const pairs=t=>lines(t).map(x=>{const i=x.indexOf(':');return i>0?[x.slice(0,i).trim(),x.slice(i+1).trim()]:[x,'']});
+function empresa(D){
+  const set=(k,v)=>{if(v)document.querySelectorAll('[data-t='+k+']').forEach(e=>e.textContent=v)};
+  set('eslogan',D.eslogan);set('heroTexto',D.heroTexto);set('mision',D.mision);set('vision',D.vision);
+  if(D.heroTitulo)document.getElementById('heroT').innerHTML=lines(D.heroTitulo).map(esc).join('<br>');
+  if(D.nombre||D.razon){set('razonIntro',[D.nombre,D.razon].filter(Boolean).join(', ')+'. Una empresa de '+(D.ubicacion||'Puno').split(',')[0]+' que diseña y construye con responsabilidad.');
+    document.getElementById('footN').textContent=[D.nombre,D.razon,D.ubicacion].filter(Boolean).join(' · ');
+    document.title=(D.nombre||'COPRIFAT')+' · Planos y proyectos de vivienda en Puno'}
+  if(D.valores)document.getElementById('valoresP').textContent=lines(D.valores).join(' · ');
+  const lp=document.getElementById('lemaP');if(D.lema!==undefined){lp.hidden=!D.lema;lp.innerHTML='<i>'+esc(D.lema)+'</i>'}
+  if(D.logo&&/^data:image\//.test(D.logo)){const i=document.getElementById('hdLogo');i.src=D.logo;i.removeAttribute('width');i.alt=(D.nombre||'')+', '+(D.eslogan||'')}
+  const g=document.getElementById('servGrid'),S=pairs(D.servicios);
+  if(S.length){const ic=[...g.querySelectorAll('.ic')].map(e=>e.innerHTML);
+    g.innerHTML=S.map(([t,d],i)=>`<div class="card${i?'':' main'}"><div class="ic">${ic[i%ic.length]}</div>${i?'':'<span class="tag">Más pedido</span>'}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}
+  const P=pairs(D.pasos);if(P.length)document.getElementById('pasosL').innerHTML=P.map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('');
+}
 /* Datos de contacto: se editan en el panel (Conexión > Datos de la empresa). */
 const fmt=n=>String(n).replace(/\D/g,'').slice(-9).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 if(API_URL)fetch(API_URL+'?accion=datos').then(r=>r.json()).then(j=>{const D=j&&j.ok&&j.datos;if(!D)return;
@@ -201,6 +232,7 @@ if(API_URL)fetch(API_URL+'?accion=datos').then(r=>r.json()).then(j=>{const D=j&&
   if(/^[^@\s]+@[^@\s]+$/.test(D.correo||'')){document.querySelectorAll('[data-mail]').forEach(a=>a.href='mailto:'+D.correo);document.querySelectorAll('[data-t=correo]').forEach(e=>e.textContent=D.correo)}
   if(/^https:\/\//.test(D.catalogo||''))document.querySelectorAll('[data-cat]').forEach(a=>a.href=D.catalogo);
   if(D.ubicacion)document.querySelectorAll('[data-t=ubicacion]').forEach(e=>e.textContent=D.ubicacion);
+  empresa(D);
 }).catch(()=>{});
 const $=i=>document.getElementById(i);
 $('yr').textContent=new Date().getFullYear();
