@@ -1,0 +1,15 @@
+{
+  "name": "COPRIFAT gestión",
+  "short_name": "COPRIFAT",
+  "description": "Aplicativo de gestión de COPRIFAT: clientes, cotizaciones, proyectos, finanzas y entregables.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13213f",
+  "theme_color": "#13213f",
+  "lang": "es-PE",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
