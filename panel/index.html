@@ -48,7 +48,7 @@ nav .sub a{padding:9px 12px;font-size:14px}
 .ev.b{background:light-dark(#fde2e0,#4a1c1a)}.ev.w{background:light-dark(#fff1c2,#4a3b05)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .qty{width:110px;min-height:36px;padding:4px 8px;text-align:end}
-@media(max-width:600px){.cal>div{min-height:44px;padding:2px}.cal .ev{height:6px;padding:0!important;font-size:0!important}.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.kpis .kpi .n{font-size:22px}.cal>.hd{height:auto}}
+@media(max-width:600px){.cal>div{min-height:44px;padding:2px}.cal .ev{height:6px;padding:0!important;font-size:0!important}.band .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi .n{font-size:22px}.cal>.hd{height:auto}}
 main{max-width:1240px;margin:auto;padding:24px 16px 60px}
 .band{background:var(--navy);color:#fff;padding:22px 0 26px}
 .band .in{max-width:1240px;margin:auto;padding:0 16px}
@@ -127,9 +127,9 @@ dialog form{padding:20px}
 <dialog id="dlg"><form id="dlgf" method="dialog"></form></dialog>
 <div id="toast" role="status"></div>
 <script>
-const VIEWS=[['inicio','Inicio'],['clientes','Clientes'],['cotizar','Cotizar'],['cobros','Por cobrar'],['proyectos','Proyectos'],['obra','Obra'],['calendario','Calendario y tareas'],['finanzas','Caja'],['contabilidad','Contabilidad'],['impuestos','Impuestos'],['equipo','Entregables'],['archivos','Archivos'],['asistente','Asistente IA'],['expediente','Expediente'],['normas','Normas'],['empresa','Mi empresa'],['conexion','Conexión']];
-const GRUPOS=[['Inicio',['inicio']],['Comercial',['clientes','cotizar','cobros']],['Proyectos',['proyectos','obra','calendario','equipo','archivos']],['Dinero',['finanzas','contabilidad','impuestos']],['Empresa',['empresa','expediente','normas','asistente','conexion']]];
-const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes','archivos','cuotas','tareas','comprobantes','ajustes','partidas','valorizaciones','materiales','kardex','proveedores','ordenes','partes'];
+const VIEWS=[['inicio','Inicio'],['mitrabajo','Mi trabajo'],['aprende','Aprende'],['clientes','Clientes'],['cotizar','Cotizar'],['cobros','Por cobrar'],['proyectos','Proyectos'],['tecnico','Especialidades'],['calendario','Calendario y tareas'],['equipo','Entregables'],['archivos','Archivos'],['obra','Presupuesto y avance'],['campo','Campo'],['personal','Personal'],['planilla','Planilla y pagos'],['accesos','Accesos'],['finanzas','Caja'],['contabilidad','Contabilidad'],['impuestos','Impuestos'],['reportes','Reportes'],['asistente','Asistente IA'],['expediente','Expediente'],['normas','Normas'],['empresa','Mi empresa'],['conexion','Conexión']];
+const GRUPOS=[['Inicio',['inicio','mitrabajo','aprende']],['Comercial',['clientes','cotizar','cobros']],['Proyectos',['proyectos','tecnico','calendario','equipo','archivos']],['Obra',['obra','campo']],['Personas',['personal','planilla','accesos']],['Dinero',['finanzas','contabilidad','impuestos','reportes']],['Empresa',['empresa','expediente','normas','asistente','conexion']]];
+const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes','archivos','cuotas','tareas','comprobantes','ajustes','partidas','valorizaciones','materiales','kardex','proveedores','ordenes','partes','trabajadores','asistencias','planillas','planes','pedidos','adicionales','inspecciones','charlas','observaciones'];
 const COLS_NEW=COLS.slice(7);
 const FASES=['Recopilación de información','Levantamiento del terreno','Necesidades del cliente','Diseño arquitectónico','Desarrollo estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Compatibilización','Revisión y documentación final'];
 const SERV=['Paquete licencia (arq + est + IE + IS)','Diseño arquitectónico','Ingeniería estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Modelado BIM','Expediente técnico','Ejecución de obra'];
@@ -159,8 +159,10 @@ const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},se
 const API={url:ls.get('cop_url'),clave:ls.get('cop_clave')};
 const API_DEF='https://script.google.com/macros/s/AKfycbzndqgJyYspHbMDq3giq4R01xFEmCBYbnlcxTRbXeXHctFsk-3Ykw33qz4H2bxg4yXf_w/exec';
 let badKey=false;const DEMO=/[?&]demo\b/.test(location.search)||!!window.COP_DEMO;
-const locked=()=>!DEMO&&(!API.url||!API.clave||badKey);
-function lockOut(){try{localStorage.removeItem('cop_clave');localStorage.removeItem('cop_cache')}catch(_){}API.clave='';for(const k of COLS)S[k]=[];lastSync=null}
+let PRAC=!DEMO&&ls.get('cop_modo')==='practica',LOCAL=DEMO||PRAC;   // LOCAL: no se toca la hoja de Google
+let U={id:'config',rol:'Gerencia',nombre:'Frank',trabajadorId:''};   // quién está usando el panel
+const locked=()=>!LOCAL&&(!API.url||!API.clave||badKey);
+function lockOut(){try{localStorage.removeItem('cop_clave');localStorage.removeItem('cop_cache');localStorage.removeItem('cop_modo')}catch(_){}API.clave='';for(const k of COLS)S[k]=[];lastSync=null}
 let lastSync=null,syncing=false,srvVer='',DRV={};
 const DAT0={  wa:'921299944', cel:'974612971', correo:'coprifat.2@gmail.com', catalogo:'https://wa.me/c/51921299944',  ubicacion:'Puno, Perú', cobertura:'Departamento de Puno',  nombre:'COPRIFAT', razon:'Constructora Privada Familia Turpo', eslogan:'Edificamos tus sueños', logo:'',  lema:'Diseñar con inteligencia, calcular con responsabilidad y construir con calidad.',  vision:'Consolidarse como una empresa reconocida por desarrollar proyectos de ingeniería, diseño y construcción con calidad técnica, innovación, responsabilidad y compromiso con sus clientes.',  mision:'Brindar soluciones integrales de ingeniería, diseño y construcción mediante servicios técnicos, planificación, innovación tecnológica y una gestión orientada a la satisfacción del cliente.',  valores:'Responsabilidad\nHonestidad\nCompromiso\nCalidad\nInnovación\nTrabajo en equipo\nTransparencia\nSeguridad',  heroTitulo:'Los planos de tu casa,\nlistos para la licencia',  heroTexto:'Diseñamos tu vivienda en el departamento de Puno: arquitectura, estructuras, instalaciones eléctricas y sanitarias, y metrados. Un solo equipo, de principio a fin.',  servicios:'Paquete licencia: Arquitectura, estructuras, instalaciones eléctricas y sanitarias, compatibilizadas y listas para presentar a la municipalidad.\nDiseño arquitectónico: Distribución, fachadas y cortes pensados para tu familia, tu terreno y el clima del altiplano.\nIngeniería estructural: Cimentación, columnas, vigas y losas calculadas según el Reglamento Nacional de Edificaciones.\nInstalaciones eléctricas y sanitarias: Circuitos, tableros, agua fría y caliente, desagüe y ventilación bien resueltos desde el plano.\nMetrados y presupuesto: Cuánto material y cuánto dinero necesitas para construir, partida por partida.\nModelado 3D y expediente técnico: Visualiza tu casa antes de construirla y reúne toda la documentación técnica del proyecto.',  pasos:'Conversamos: Nos cuentas qué casa quieres, cuántos pisos y cuál es tu presupuesto.\nVisitamos tu terreno: Tomamos medidas y revisamos accesos, vecinos y servicios.\nDiseñamos contigo: Te presentamos la propuesta de arquitectura y la ajustamos a tu gusto.\nIngeniería completa: Estructuras, instalaciones y metrados, revisados y compatibilizados.\nEntrega: Recibes tus planos y documentos listos para tramitar la licencia.',  equipo:'Frank: Fundador, dirección general y técnica\nHermana: Apoyo administrativo cuando tenga disponibilidad\nPadre: Maestro de obra, experiencia de campo\nCompañero 1: Arquitectura y planos estructurales (por entregable)\nCompañero 2: Instalaciones eléctricas y sanitarias (por entregable)',  lineas:'Diseño arquitectónico: Distribución, planos, fachadas, cortes, 3D\nIngeniería estructural: Predimensionamiento, análisis, diseño, memorias, planos. Especialidad a fortalecer\nInstalaciones eléctricas: Circuitos, alumbrado, tomacorrientes, cuadro de cargas\nInstalaciones sanitarias: Agua fría, desagüe, ventilación, isometrías\nServicios complementarios: Metrados, presupuestos, APU, BIM, compatibilización\nEjecución de obras: Línea de crecimiento progresivo'};let DAT={...DAT0},emp=null,empDirty=false,datOk=false;
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -170,45 +172,48 @@ function applyLogo(){const i=document.querySelector('.logo img');if(i)i.src=DAT.
 const cel9=n=>String(n||'').replace(/\D/g,'').slice(-9).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 const setDot=(c,t)=>{$('dbdot').className='dot '+c;$('dbtxt').textContent=t};
 async function call(body){
-  if(DEMO)return {ok:true};
+  if(real)throw {error:'prueba'};
+  if(LOCAL){if(PRAC)guardaPractica();return {ok:true}}
   if(!API.url||!API.clave)throw {error:'config'};
   const r=await fetch(API.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,clave:API.clave})});
   const j=await r.json();if(!j.ok)throw j;return j;
 }
 const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function load(silent){
+  if(LOCAL||real)return;
   if(locked()){setDot('off','Acceso restringido');render();return}
   if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();badKey=false;
-    ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg}));
+  try{const j=await call({action:'list'});if(LOCAL||real)return;U=j.usuario||{id:'config',rol:'Gerencia',nombre:'Frank',trabajadorId:''};if(!veVista(view))view='mitrabajo';srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();badKey=false;
+    ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg,usuario:U}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
   catch(e){if(e?.error==='clave'){badKey=true;lockOut();setDot('off','Clave incorrecta');render()}else setDot('off','Sin conexión: mostrando la última copia guardada')}
   finally{syncing=false}
 }
 async function save(col,id,data){
-  if(!DEMO&&!API.url){toast('Primero conecta tu hoja en Conexión');throw new Error('nodb')}
-  if(COLS_NEW.includes(col)&&srvOld()){toast('Falta pegar el Code 2.0 para guardar aquí');throw new Error('srv')}
+  if(!LOCAL&&!API.url){toast('Primero conecta tu hoja en Conexión');throw new Error('nodb')}
+  if(COLS_NEW.includes(col)&&srvOld()){toast('Falta pegar el Code 3.0 para guardar aquí');throw new Error('srv')}
   data.actualizado=new Date().toISOString();
   const nid=id||genId(),row={...data,id:nid},i=S[col].findIndex(x=>x.id===nid);
   const prev=i>=0?S[col][i]:null;
   if(i>=0)S[col][i]=row;else S[col].push(row);
   render();
-  try{await call({action:'save',col,id:nid,data})}catch(e){if(prev)S[col][i]=prev;else S[col]=S[col].filter(x=>x.id!==nid);render();toast(e?.error==='clave'?'Clave incorrecta':'No se pudo guardar: revisa tu internet');throw e}
+  try{await call({action:'save',col,id:nid,data})}catch(e){if(prev)S[col][i]=prev;else S[col]=S[col].filter(x=>x.id!==nid);render();toast(errTxt(e));throw e}
   return nid;
 }
+const errTxt=e=>({clave:'Clave incorrecta',permiso:'Tu rol no puede cambiar esto',aprobacion:'Esto necesita la aprobación de Gerencia',prueba:'Estás mirando como otro rol: aquí no se guarda nada'})[e?.error]||'No se pudo guardar: revisa tu internet';
 const srvOld=()=>!!srvVer&&parseFloat(srvVer)<2;
 /** Guarda varios registros de una sola vez: [{col,id?,data}]. Devuelve los ids. */
 async function saveMany(items){
-  if(srvOld()){toast('Falta pegar el Code 2.0 para guardar aquí');throw new Error('srv')}
+  if(srvOld()){toast('Falta pegar el Code 3.0 para guardar aquí');throw new Error('srv')}
   const now=new Date().toISOString(),prev={};
   const list=items.map(x=>({col:x.col,id:x.id||genId(),data:{creado:now,...x.data,actualizado:now}}));
   for(const x of list){delete x.data.id;prev[x.col]??=S[x.col].slice();const row={...x.data,id:x.id},i=S[x.col].findIndex(y=>y.id===x.id);if(i>=0)S[x.col][i]=row;else S[x.col].push(row)}
   render();
   try{for(let i=0;i<list.length;i+=200)await call({action:'savemany',items:list.slice(i,i+200)})}
-  catch(e){for(const c in prev)S[c]=prev[c];render();toast(e?.error==='clave'?'Clave incorrecta':'No se pudo guardar: revisa tu internet');load(true);throw e}
+  catch(e){for(const c in prev)S[c]=prev[c];render();toast(errTxt(e));load(true);throw e}
   return list.map(x=>x.id);
 }
-async function del(col,id){const old=S[col];S[col]=S[col].filter(x=>x.id!==id);render();try{await call({action:'delete',col,id})}catch(_){S[col]=old;render();toast('No se pudo eliminar')}}
+async function del(col,id){const old=S[col];S[col]=S[col].filter(x=>x.id!==id);render();try{await call({action:'delete',col,id})}catch(e){S[col]=old;render();toast(['permiso','prueba'].includes(e?.error)?errTxt(e):'No se pudo eliminar')}}
 function patch(col,id,ch){const o={...byId(col,id),...ch};delete o.id;return save(col,id,o)}
 
 /* ---------- formularios ---------- */
@@ -218,7 +223,7 @@ const pryOpts=()=>[['','General (sin proyecto)'],...S.proyectos.slice().sort((a,
 const ETAPAS=['Prospecto','Contactado','Visita','Cotizado','Negociación','Ganado','Perdido'];
 const MEDIOS=['Transferencia, Yape o Plin','Efectivo','Banco de la Nación (detracciones)','Tarjeta'];
 const CAT_ING=['Cobro a cliente','Aporte del dueño','Préstamo recibido','Otro ingreso'];
-const CAT_EGR=['Costo directo','Costo indirecto','Costo fijo','Costo variable','Sueldos','Impuestos: IGV','Impuestos: renta','Impuestos: retención de 4ta','Pago de préstamo','Retiro del dueño'];
+const CAT_EGR=['Costo directo','Costo indirecto','Costo fijo','Costo variable','Sueldos','Impuestos: IGV','Impuestos: renta','Impuestos: retención de 4ta','Aportes de planilla','Beneficios sociales','Pago de préstamo','Retiro del dueño'];
 const SCH={
  clientes:{t:'cliente',f:()=>[
   ['nombre','Nombre o razón social','text',1],['telefono','Celular','tel'],['distrito','Provincia o distrito','list',0,DIST],
@@ -237,11 +242,12 @@ const SCH={
   ['concepto','Concepto','text',1],['monto','Monto (S/)','number',1],['comprobante','Comprobante','select',0,['Sin comprobante','Boleta','Factura','Recibo por honorarios','Otro']],
   ['medio','Medio de pago','select',0,MEDIOS],['cuotaId','Cuota que paga (si es un cobro)','select',0,cuotaOpts()]],
   pre:d=>{if(CAT_ING.includes(d.categoria)!==(d.tipo==='Ingreso'))throw 'La categoría «'+d.categoria+'» no corresponde a un '+d.tipo.toLowerCase();if(d.tipo!=='Ingreso')d.cuotaId=''}},
- entregables:{t:'entregable',f:()=>[
-  ['proyectoId','Proyecto','select',0,pryOpts()],['colaborador','Colaborador','list',0,['Compañero 1','Compañero 2','Padre','Hermana','Frank']],
+ entregables:{t:'entregable',f:o=>[
+  ['proyectoId','Proyecto','select',0,pryOpts()],['colaborador','Colaborador','list',0,equipoL()],
   ['especialidad','Especialidad','select',0,['Arquitectura','Estructuras','Eléctricas','Sanitarias','Metrados','Topografía','Impresión','Otro']],
   ['descripcion','Entregable (alcance)','text',1],['precio','Precio acordado (S/)','number'],['plazo','Plazo','date'],
-  ['estado','Estado','select',0,['Alcance definido','Asignado','En revisión','Aprobado','Pagado']]]},
+  ['estado','Estado','select',0,EST.filter((x,i)=>i<3||U.rol==='Gerencia'||x===o.estado)],['url','Enlace del archivo entregado','url'],['notas','Indicaciones','area']],
+  pre:d=>{d.trabajadorId=S.trabajadores.find(w=>w.nombre===d.colaborador)?.id||''}},
  archivos:{t:'archivo',f:()=>[
   ['nombre','Nombre del archivo','text',1],['categoria','Tipo','select',0,ACAT],['proyectoId','Proyecto','select',0,pryOpts()],
   ['clienteId','Cliente','select',0,cliOpts()],['estado','Estado','select',0,AEST],['version','Versión','number'],
@@ -260,11 +266,11 @@ function openForm(col,id,preset){
     else inp=`<input id="${idf}" type="${t}" ${t==='number'?'step="0.01" min="0" inputmode="decimal"':''} value="${esc(v)}"${rq}>`;
     return `<div${w}><label for="${idf}">${esc(l)}</label>${inp}</div>`}).join('');
   $('dlgf').innerHTML=`<h2>${id?'Editar':sc.fem?'Nueva':'Nuevo'} ${esc(tit)}</h2>${sc.note?`<p class="note">${sc.note}</p>`:''}<div class="f">${h}</div>
-  <div class="row" style="margin-top:18px">${id?`<button type="button" class="x" id="dDel">Eliminar</button>`:''}<span class="sp"></span>
+  <div class="row" style="margin-top:18px">${id&&puedeBorrar(col)?`<button type="button" class="x" id="dDel">Eliminar</button>`:''}<span class="sp"></span>
   <button type="button" id="dCan">Cancelar</button><button class="p" id="dOk">Guardar</button></div>`;
   dlgState={col,id};
   $('dCan').onclick=()=>closeDlg();
-  if(id)$('dDel').onclick=e=>{const b=e.target;if(b.dataset.c){del(col,id);closeDlg();toast('Eliminado')}else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez'}};
+  if($('dDel'))$('dDel').onclick=e=>{const b=e.target;if(b.dataset.c){del(col,id);closeDlg();toast('Eliminado')}else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez'}};
   $('dlgf').onsubmit=async e=>{e.preventDefault();
     const d={...o};delete d.id;
     for(const [k,,t] of fields){const v=$('f_'+k).value;d[k]=t==='number'?num(v):v.trim()}
@@ -300,7 +306,7 @@ async function aprobarCot(id){
 
 /* ---------- vistas ---------- */
 const band=(t,s,extra='')=>`<div class="band"><div class="in"><h1>${t}</h1><p>${s}</p>${extra}</div></div>`;
-const tagE=e=>{const m={Ganado:'ok',Aprobada:'ok',Pagado:'ok',Aprobado:'ok',Entregado:'ok',Perdido:'b',Rechazada:'b',Pausado:'b','En revisión':'w',Enviada:'w',Cotizado:'w',Contactado:'w',Visita:'w','Negociación':'w',Asignado:'w',Pagada:'ok',Recibida:'ok',Parcial:'w',Vencida:'b',Mejorado:'ok','Versión final':'ok','Por mejorar':'w','En mejora':'w'};return `<span class="tag ${m[e]||''}">${esc(e||'—')}</span>`};
+const tagE=e=>{const m={Ganado:'ok',Aprobada:'ok',Pagado:'ok',Aprobado:'ok',Entregado:'ok',Perdido:'b',Rechazada:'b',Pausado:'b','En revisión':'w',Enviada:'w',Cotizado:'w',Contactado:'w',Visita:'w','Negociación':'w',Asignado:'w',Pagada:'ok',Recibida:'ok',Parcial:'w',Vencida:'b',Mejorado:'ok','Versión final':'ok','Por mejorar':'w','En mejora':'w',Solicitado:'w','En compra':'w','Por pagar':'w',Rechazado:'b',Cumplido:'ok','No cumplido':'b',Abierta:'w',Cerrada:'ok','Enviado al cliente':'w'};return `<span class="tag ${m[e]||''}">${esc(e||'—')}</span>`};
 const mes=()=>hoy().slice(0,7);
 function totals(){
   const m=mes();let ing=0,egr=0,ingT=0,egrT=0;
@@ -401,7 +407,7 @@ V.proyectos=()=>{
   <div class="phases">${FASES.map((f,i)=>`<label><input type="checkbox" data-fase="${i}" data-id="${esc(p.id)}" ${(p.fases||[])[i]?'checked':''}>${i+1}. ${esc(f)}</label>`).join('')}</div>
   ${en.length?`<div class="mut" style="margin-top:10px">Entregables: ${en.map(e=>esc(e.descripcion)+' ('+esc(e.estado)+')').join(' · ')}</div>`:''}
   ${p.notas?`<p class="mut">${esc(p.notas)}</p>`:''}
-  <div class="row" style="margin-top:10px"><button class="s" data-fold="${esc(p.id)}">${pOpen===p.id?'Ocultar':'Ver'} carpetas para Drive</button><button class="s" data-newmov="${esc(p.id)}">Registrar movimiento</button><button class="s" data-newent="${esc(p.id)}">Asignar entregable</button></div>
+  <div class="row" style="margin-top:10px"><button class="s" data-fold="${esc(p.id)}">${pOpen===p.id?'Ocultar':'Ver'} carpetas para Drive</button><button class="s" data-newmov="${esc(p.id)}">Registrar movimiento</button><button class="s" data-newent="${esc(p.id)}">Asignar entregable</button><button class="s" data-informe="${esc(p.id)}">Informe para el cliente</button></div>
   ${pOpen===p.id?`<pre class="tree" style="margin-top:10px">${esc(folders(p))}</pre><button class="s" data-copyfold="${esc(p.id)}">Copiar estructura</button>`:''}</section>`}).join(''):'<div class="card empty">Aún no hay proyectos.</div>'}</main>`;
 };
 const folders=p=>{const n=(p.codigo+'_'+String(p.nombre||'PROYECTO').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'_')).replace(/_+$/,'');return 'COPRIFAT/04_PROYECTOS/'+n+'/\n'+['01_ADMINISTRATIVO','02_LEVANTAMIENTO','03_ARQUITECTURA','04_ESTRUCTURAS','05_INSTALACIONES','06_METRADOS','07_PRESUPUESTO','08_DOCUMENTACION','09_REVISION','10_ENTREGA'].map((x,i,a)=>(i<a.length-1?'├── ':'└── ')+x+'/').join('\n')};
@@ -427,7 +433,7 @@ V.equipo=()=>{
   `<main><div class="flow card" style="margin-bottom:16px">${['Definir alcance','Establecer entregable','Acordar precio y plazo','Asignar responsable','Revisar','Aprobar','Autorizar pago'].map((s,i)=>`<span>${i+1}. ${s}</span>`).join('→')}<span class="note" style="background:none">Al marcar «Pagado», el egreso se registra solo en Finanzas.</span></div>
   <div class="row" style="margin-bottom:14px"><span class="sp mut">${Object.entries(by).filter(([,v])=>v).map(([k,v])=>esc(k)+': '+sol0(v)+' pagado').join(' · ')}</span><button class="p" data-new="entregables">Nuevo entregable</button></div>
   <div class="card">${L.length?`<table class="stack"><thead><tr><th>Entregable</th><th>Colaborador</th><th>Proyecto</th><th>Plazo</th><th class="r">Precio</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(e=>{const d=days(e.plazo),late=d!==null&&d<0&&!['Aprobado','Pagado'].includes(e.estado);const nx=EST[EST.indexOf(e.estado)+1];
-  return `<tr><td><b>${esc(e.descripcion)}</b><div class="mut">${esc(e.especialidad||'')}</div></td><td>${esc(e.colaborador)}</td><td>${esc(pryLabel(e.proyectoId))}</td><td style="${late?'color:var(--bad)':''}">${fdate(e.plazo)}</td><td class="r">${sol(e.precio)}</td><td>${tagE(e.estado)}</td><td class="r">${nx?`<button class="s g" data-adv="${esc(e.id)}">${nx==='Pagado'?'Pagar':nx}</button> `:''}<button class="s" data-edit="entregables" data-id="${esc(e.id)}">Editar</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Sin entregables. Asigna el primero a un colaborador.</div>'}</div></main>`;
+  return `<tr><td><b>${esc(e.descripcion)}</b><div class="mut">${esc(e.especialidad||'')}</div></td><td>${esc(e.colaborador)}</td><td>${esc(pryLabel(e.proyectoId))}</td><td style="${late?'color:var(--bad)':''}">${fdate(e.plazo)}</td><td class="r">${sol(e.precio)}</td><td>${tagE(e.estado)}</td><td class="r">${nx&&(esJefe()||nx!=='Aprobado')?`<button class="s g" data-adv="${esc(e.id)}">${{Pagado:'Pagar',Aprobado:'Aprobar',Asignado:'Asignar'}[nx]||'Pasar a revisión'}</button> `:''}<button class="s" data-edit="entregables" data-id="${esc(e.id)}">Editar</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Sin entregables. Asigna el primero a un colaborador.</div>'}</div></main>`;
 };
 /* ---------- archivos ---------- */
 const ACAT=['Contratos','Cotizaciones','Entrevistas y fichas','Planos','Memorias y metrados','Formatos y plantillas','Comprobantes','Fotos y levantamiento','Otros'];
@@ -573,13 +579,13 @@ function render(){
   if(dlgState)return;
   const a=document.activeElement,aid=a&&a.id,ss=a&&a.selectionStart;
   if(locked()){$('nav').innerHTML=$('sub').innerHTML='';$('view').innerHTML=V.lock();return}
-  const gr=GRUPOS.find(g=>g[1].includes(view))||GRUPOS[0],nom=k=>VIEWS.find(v=>v[0]===k)[1];
-  $('nav').innerHTML=GRUPOS.map(g=>`<a href="#${g[1][0]}" class="${g===gr?'on':''}"${g===gr?' aria-current="true"':''}>${g[0]}</a>`).join('');
+  const GR=GRUPOS.map(g=>[g[0],g[1].filter(veVista)]).filter(g=>g[1].length),gr=GR.find(g=>g[1].includes(view))||GR[0],nom=k=>VIEWS.find(v=>v[0]===k)[1];
+  $('nav').innerHTML=GR.map(g=>`<a href="#${g[1][0]}" class="${g===gr?'on':''}"${g===gr?' aria-current="true"':''}>${g[0]}</a>`).join('');
   $('sub').innerHTML=gr[1].length>1?gr[1].map(k=>`<a href="#${k}" class="${k===view?'on':''}"${k===view?' aria-current="page"':''}>${nom(k)}</a>`).join(''):'';
-  $('view').innerHTML=V[view]();
+  $('view').innerHTML=avisoModo()+V[view]();ajustaBotones();
   if(aid&&$(aid)){const e=$(aid);e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(_){}}
 }
-function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)?h:'inicio';render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&veVista(h)?h:veVista('inicio')?'inicio':'mitrabajo';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 document.addEventListener('change',async e=>{if(e.target.id!=='empLogo'||!e.target.files[0]||!emp)return;
   try{emp.logo=await logoData(e.target.files[0]);empDirty=true;render();toast('Logo listo. Pulsa «Guardar cambios»')}catch(_){toast('No pude usar esa imagen. Prueba con un PNG o JPG')}});
@@ -678,21 +684,29 @@ function aiPrompt(){
     pendientes:S.pendientes.map(p=>({area:p.area,texto:p.texto,hecho:p.hecho})),
     por_cobrar:S.cuotas.map(q=>({proyecto:pryLabel(q.proyectoId),concepto:q.concepto,monto:num(q.monto),vence:q.vence,pagado:cuotaPag(q),estado:cuotaEst(q)})),
     impuestos:taxResumen(),
+    personal:S.trabajadores.filter(w=>w.estado!=='Cesado').map(w=>({nombre:w.nombre,cargo:w.cargo,area:w.area,forma_de_pago:w.tipo})),
+    planillas:S.planillas.map(p=>({desde:p.desde,hasta:p.hasta,proyecto:pryLabel(p.proyectoId),estado:p.estado,...plaTot(p)})),
+    pedidos_de_obra:S.pedidos.map(x=>({codigo:x.codigo,proyecto:pryLabel(x.proyectoId),estado:x.estado,items:x.items})),
+    consultas_abiertas:S.observaciones.filter(o=>o.estado==='Abierta').map(o=>({titulo:o.titulo,responde:o.asignado,vence:o.vence})),
     obra:S.proyectos.filter(p=>S.partidas.some(x=>x.proyectoId===p.id)).map(p=>({proyecto:p.codigo,...obraResumen(p)}))};
   return `Eres el asistente de gestión de COPRIFAT (Constructora Privada Familia Turpo), una empresa naciente de diseño de viviendas e ingeniería en Puno, Perú, dirigida por Frank, que quiere especializarse en estructuras. Trabaja con colaboradores por entregable y busca crecer hasta ser constructora. Responde en español, claro y breve. Usa montos en soles (S/). Basa todo en los DATOS; si algo no está en los datos, dilo y no lo inventes. Los planos con firma requieren un profesional colegiado.\n\nDATOS (JSON):\n${JSON.stringify(ctx)}\n\nPREGUNTA:\n${q}`;
 }
 </script>
-<script src="comercial.js?v=2.0"></script>
-<script src="contabilidad.js?v=2.0"></script>
-<script src="impuestos.js?v=2.0"></script>
-<script src="obra.js?v=2.0"></script>
-<script src="demo.js?v=2.0"></script>
+<script src="comercial.js?v=3.0"></script>
+<script src="contabilidad.js?v=3.0"></script>
+<script src="impuestos.js?v=3.0"></script>
+<script src="obra.js?v=3.0"></script>
+<script src="acceso.js?v=3.0"></script>
+<script src="personal.js?v=3.0"></script>
+<script src="campo.js?v=3.0"></script>
+<script src="aprende.js?v=3.0"></script>
+<script src="demo.js?v=3.0"></script>
 <script>
 /* ---------- arranque ---------- */
-try{const c=JSON.parse(ls.get('cop_cache')||'null');if(c){for(const k of COLS)S[k]=c.data[k]||[];S.cfg={...DEF,...c.cfg}}}catch(_){}
-if(DEMO)demoStart();route();if(!DEMO)load();
-setInterval(()=>{if(!DEMO&&!document.hidden&&!dlgState)load(true)},60000);
-document.addEventListener('visibilitychange',()=>{if(!DEMO&&!document.hidden&&!dlgState)load(true)});
+try{const c=JSON.parse(ls.get('cop_cache')||'null');if(c){for(const k of COLS)S[k]=c.data[k]||[];S.cfg={...DEF,...c.cfg};if(c.usuario)U=c.usuario}}catch(_){}
+if(DEMO)demoStart();else if(PRAC)abrePractica();route();load();
+setInterval(()=>{if(!LOCAL&&!document.hidden&&!dlgState)load(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(!LOCAL&&!document.hidden&&!dlgState)load(true)});
 </script>
 </body>
 </html>

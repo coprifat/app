@@ -39,7 +39,7 @@ function taxMeses(){
 const taxDebe=m=>r2(Math.max(0,m.igv-m.pIgv)+Math.max(0,m.renta+m.cuota-m.pRenta)+Math.max(0,m.ret-m.pRet));
 function taxAnual(y){
   const T=trib(),L=S.comprobantes.filter(c=>String(c.fecha).startsWith(y)),ing=suma(L.filter(c=>c.libro==='Venta'),c=>signo(c)*num(c.base));
-  const gas=r2(suma(L.filter(deducible),c=>signo(c)*costoDe(c))+suma(S.movimientos.filter(x=>x.categoria==='Sueldos'&&String(x.fecha).startsWith(y)),x=>x.monto));
+  const gas=r2(suma(L.filter(deducible),c=>signo(c)*costoDe(c))+suma(S.movimientos.filter(x=>x.categoria==='Sueldos'&&!x.planillaId&&String(x.fecha).startsWith(y)),x=>x.monto)+suma(S.planillas.filter(p=>String(p.hasta).startsWith(y)),p=>plaTot(p).costo));
   const no=suma(L.filter(c=>c.libro==='Compra'&&!deducible(c)&&String(c.cuenta)!=='33'),c=>signo(c)*num(c.total)),u=Math.max(0,r2(ing-gas)),t=15*uitDe(y);
   const imp=T.regimen==='RMT'?r2(Math.min(u,t)*.1+Math.max(0,u-t)*.295):T.regimen==='RG'?r2(u*.295):0,pc=suma(taxMeses().filter(m=>m.p.startsWith(y)),m=>m.renta);
   return {ing,gas,no,u,imp,pc,falta:r2(imp-pc)};
@@ -87,6 +87,15 @@ const G='https://orientacion.sunat.gob.pe/',NORMAS=[
   ['Libros en el RMT','Hasta 300 UIT de ingresos: registro de ventas, registro de compras y libro diario simplificado. Entre 300 y 500 UIT: libro diario y libro mayor.','https://emprender.sunat.gob.pe/comprobantes-libros/registros-libros-electronicos/libros-registros-contables-obligatorios'],
   ['SIRE','Los registros de ventas y compras se llevan en el sistema electrónico de SUNAT. Si la obligación nace ahora, empieza el primer día del tercer mes siguiente.','https://cpe.sunat.gob.pe/node/131'],
   ['Plan contable','La app usa el PCGE modificado 2019. El nuevo PCGE 2026 será obligatorio desde el 1 de enero de 2028.','https://yo-facturo.com/blog/plan-contable-general-empresarial-pcge-peru/']]],
+ ['Personal y planilla',[
+  ['Sueldo mínimo y pensiones','La remuneración mínima es S/ 1,130. ONP: 13%. AFP: 10% más comisión y prima de seguro (1.37%). La empresa paga 9% a EsSalud.','https://calculadoras.tsdfact.com/'],
+  ['Construcción civil 2026','Jornal por día: operario S/ 89.30, oficial S/ 69.75, peón S/ 62.80. Se suma dominical, BUC (32% o 30%) y movilidad de S/ 8.60. Desde el 1 de enero de 2027: S/ 93.30, S/ 72.85 y S/ 65.60, con movilidad de S/ 9.50.','https://www.capeco.org/descargas/CC2026/CAPECO_FTCCP_Remuneraciones%202026_%20FV.pdf'],
+  ['Obras pequeñas','El régimen de construcción civil no se aplica a obras cuyo costo no pase de 50 UIT cada una (D. Leg. 727, art. 12). Ahí el jornal se acuerda bajo el régimen común.',''],
+  ['Micro y pequeña empresa','Con registro REMYPE. Micro (hasta 150 UIT): 15 días de vacaciones y SIS. Pequeña (hasta 1,700 UIT): además, dos gratificaciones de medio sueldo y CTS de 15 días por año.','']]],
+ ['Seguridad en obra',[
+  ['Supervisor o comité','Con menos de 20 trabajadores se nombra un supervisor de seguridad; con 20 o más, un comité. Mínimo cuatro capacitaciones al año.',''],
+  ['Seguro SCTR','El empleador debe contratar el seguro complementario de trabajo de riesgo para las actividades de riesgo. Confirma con tu aseguradora la cobertura de tu obra.','https://elperuano.pe/174907'],
+  ['Plan de seguridad','Cada obra necesita su plan de seguridad y salud según la norma G.050 del RNE.','']]],
  ['Licencias de construcción',[
   ['Modalidad A','Vivienda unifamiliar de hasta 120 m², si es la única construcción del lote. Lleva planos y memorias firmados por los profesionales. La licencia dura 36 meses.','https://www.gob.pe/63946-obtener-licencia-de-edificacion-de-modalidad-a-en-la-municipalidad-para-construccion-de-una-vivienda-unifamiliar?child=44365'],
   ['Requisitos y tasas locales','Cada municipalidad tiene su TUPA. Confirma requisitos y costos en Puno, Juliaca o donde esté el terreno antes de cotizar.','']]]];
