@@ -1,6 +1,6 @@
 /* COPRIFAT · Demostración: abre el panel con ?demo para probarlo con datos inventados. No lee ni guarda nada en la hoja. */
 function demoStart(){
-  for(const c of COLS)S[c]=[];S.cfg={...DEF};srvVer='2.0';datOk=true;lastSync=new Date();
+  for(const c of COLS)S[c]=[];S.cfg={...DEF};srvVer='3.0';datOk=true;lastSync=new Date();
   const h=hoy(),D=n=>isoAdd(h,n),m1=mesAdd(h.slice(0,7),-1),m2=mesAdd(h.slice(0,7),-2);
   const add=(c,L)=>L.forEach((x,i)=>S[c].push({id:x.id||c+i,creado:h+'T12:00:00Z',...x}));
   add('clientes',[{id:'c1',nombre:'Rosa Ejemplo',telefono:'900000001',distrito:'Puno',estado:'Ganado',documento:'10000001'},{id:'c2',nombre:'Hotel Demostración SAC',telefono:'900000002',distrito:'Juliaca',estado:'Ganado',documento:'20100000009'},{id:'c3',nombre:'Luis Prueba',telefono:'900000003',distrito:'Ilave',estado:'Negociación',montoEst:9200,proxAccion:'Firmar contrato',proxFecha:D(2)},{id:'c4',nombre:'Ana Muestra',telefono:'900000004',distrito:'Puno',estado:'Cotizado',proxAccion:'Hacer seguimiento',proxFecha:D(-1)},{id:'c5',nombre:'Pedro Modelo',distrito:'Lampa',estado:'Visita',montoEst:6500,proxAccion:'Visitar terreno',proxFecha:D(4)},{id:'c6',nombre:'Carla Supuesta',distrito:'Juliaca',estado:'Prospecto',montoEst:4500}]);
@@ -22,6 +22,17 @@ function demoStart(){
   add('ordenes',[{codigo:'OC-002',proyectoId:'p2',proveedorId:'pr1',fecha:D(-1),entrega:D(3),estado:'Pendiente',items:'100; bls; Cemento tipo IP; 28.50\n6; m3; Arena gruesa; 65'}]);
   add('partes',[{proyectoId:'p2',fecha:D(-1),clima:'Soleado',personal:6,responsable:'Padre',actividades:'Vaciado de zapatas del eje A.\nHabilitación de acero de columnas.'}]);
   add('ajustes',[{id:'tributario',ruc:'20100000009',regimen:'RMT',saldoIgv:0,bc:'No'}]);
+  add('trabajadores',[['Frank','Gerente','Gerencia',TW[0],3000,'','Gerencia'],['Hermana','Asistente administrativo','Administración',TW[0],1500,'','Administración'],['Néstor Ejemplo','Contador','Contabilidad',TW[3],0,'','Contabilidad'],['Compañero 1','Arquitecto','Arquitectura',TW[3],0,'',''],['Compañero 2','Especialista eléctrico','Eléctricas',TW[3],0,'','Especialista'],['Raúl Ejemplo','Residente de obra','Obra',TW[0],2800,'','Obra'],['Padre','Maestro de obra','Obra',TW[1],0,'Operario','Trabajador'],['Óscar Ejemplo','Oficial','Obra',TW[1],0,'Oficial',''],['Pío Ejemplo','Peón','Obra',TW[1],0,'Peón','']].map((x,i)=>({id:'w'+i,nombre:x[0],cargo:x[1],area:x[2],tipo:x[3],sueldo:x[4]||'',categoria:x[5],rolPrueba:x[6],pension:i===7?'Integra':'ONP',estado:'Activo',ingreso:D(-60),sctr:x[2]==='Obra'?D(i===8?6:180):'',examen:x[2]==='Obra'?D(200):'',proyectoId:x[2]==='Obra'?'p2':''})));
+  const lu=lunes(h),Q=['w6','w7','w8'];
+  add('asistencias',[-7,-6,-5,-4,-3,-2,0,1,2,3,4,5].map(n=>isoAdd(lu,n)).filter(f=>f<=h).map(f=>({id:asId('p2',f),proyectoId:'p2',fecha:f,detalle:Object.fromEntries(Q.map(w=>[w,{h:8,e:w==='w6'&&f===isoAdd(lu,-5)?3:0}]))})));
+  const sm=isoAdd(lu,-7);add('planillas',[{id:'pl1',tipo:'Obra semanal',proyectoId:'p2',desde:sm,hasta:isoAdd(sm,6),estado:'Por pagar',detalle:S.trabajadores.filter(deObra).map(w=>calcObra(w,'p2',sm,isoAdd(sm,6))).filter(Boolean)}]);
+  S.partidas=S.partidas.map((x,i)=>({...x,ini:D(-30+i*15),dias:25}));
+  add('planes',[{proyectoId:'p2',semana:sm,actividad:'Vaciar zapatas del eje A',responsable:'Padre',estado:'Cumplido'},{proyectoId:'p2',semana:sm,actividad:'Terminar acero de columnas',responsable:'Raúl Ejemplo',estado:'No cumplido',causa:'Faltó material'},{proyectoId:'p2',semana:lu,actividad:'Encofrar columnas del primer piso',responsable:'Padre',estado:'Programado'}]);
+  add('pedidos',[{codigo:'REQ-001',proyectoId:'p2',fecha:D(-1),para:D(2),items:'80; var; Fierro 1/2"\n20; kg; Alambre N.º 16',urgencia:'Urgente',motivo:'Columnas',pide:'Raúl Ejemplo',estado:'Solicitado'}]);
+  add('adicionales',[{codigo:'ADI-001',proyectoId:'p2',fecha:D(-2),titulo:'Baño adicional en el segundo piso',motivo:'Pedido del cliente',monto:6490,dias:8,estado:'Enviado al cliente'}]);
+  add('inspecciones',[{proyectoId:'p2',fecha:D(-9),tipo:'Acero de refuerzo',lugar:'Zapatas eje A',revisa:'Raúl Ejemplo',resultado:'Observado',observado:'Recubrimiento con dados'}]);
+  add('charlas',[{proyectoId:'p2',fecha:D(-1),tipo:'Charla de inicio',tema:'Uso correcto de EPP',asistentes:4,responsable:'Raúl Ejemplo'}]);
+  add('observaciones',[{proyectoId:'p2',tipo:'Detalle por corregir',especialidad:'Obra',titulo:'Faltan dados en zapata Z3',asignado:'Padre',vence:D(1),estado:'Abierta'},{proyectoId:'p1',tipo:'Consulta técnica',especialidad:'Eléctricas',titulo:'¿Dónde va el tablero general?',detalle:'Primer piso',asignado:'Compañero 2',vence:D(-1),estado:'Abierta'}]);
   add('pendientes',[{texto:'Elegir tipo de empresa',area:'Formalización',hecho:false}]);
   setDot('on','Demostración con datos inventados: nada se guarda');
 }
