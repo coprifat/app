@@ -710,15 +710,15 @@ function aiPrompt(){
   return `Eres el asistente de gestión de COPRIFAT (Constructora Privada Familia Turpo), una empresa naciente de diseño de viviendas e ingeniería en Puno, Perú, dirigida por Frank, que quiere especializarse en estructuras. Trabaja con colaboradores por entregable y busca crecer hasta ser constructora. Responde en español, claro y breve. Usa montos en soles (S/). Basa todo en los DATOS; si algo no está en los datos, dilo y no lo inventes. Los planos con firma requieren un profesional colegiado.\n\nDATOS (JSON):\n${JSON.stringify(ctx)}\n\nPREGUNTA:\n${q}`;
 }
 </script>
-<script src="comercial.js?v=3.2"></script>
-<script src="contabilidad.js?v=3.2"></script>
-<script src="impuestos.js?v=3.2"></script>
-<script src="obra.js?v=3.2"></script>
-<script src="ajustes.js?v=3.2"></script><script src="acceso.js?v=3.2"></script>
-<script src="personal.js?v=3.2"></script>
-<script src="campo.js?v=3.2"></script>
-<script src="aprende.js?v=3.2"></script>
-<script src="demo.js?v=3.2"></script>
+<script src="comercial.js?v=3.3"></script>
+<script src="contabilidad.js?v=3.3"></script>
+<script src="impuestos.js?v=3.3"></script>
+<script src="obra.js?v=3.3"></script>
+<script src="ajustes.js?v=3.3"></script><script src="acceso.js?v=3.3"></script><script src="relevo.js?v=3.3"></script>
+<script src="personal.js?v=3.3"></script>
+<script src="campo.js?v=3.3"></script>
+<script src="aprende.js?v=3.3"></script>
+<script src="demo.js?v=3.3"></script>
 <script>
 /* ---------- arranque ---------- */
 try{const c=JSON.parse(ls.get('cop_cache')||'null');if(c){for(const k of COLS)S[k]=c.data[k]||[];S.cfg={...DEF,...c.cfg};U=usuarioDe(c.usuario)}}catch(_){}
