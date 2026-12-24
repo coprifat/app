@@ -39,13 +39,13 @@ SCH.comprobantes={t:o=>o.libro==='Venta'?'comprobante de venta':'comprobante de 
  },
  post:async(nid,d)=>{
   const mv=d.movId;if(!mv)return;
+  await patch('comprobantes',nid,{movId:''});
   if(mv!=='nuevo'){const x=byId('movimientos',mv);if(x&&x.compId!==nid)await patch('movimientos',mv,{compId:nid,comprobante:d.tipo==='Nota de crédito'?'Otro':d.tipo});}
   else{const neto=compSaldo({...d,id:nid}),V_=d.libro==='Venta',base={fecha:hoy(),tipo:V_?'Ingreso':'Egreso',proyectoId:d.proyectoId||'',categoria:V_?'Cobro a cliente':d.proyectoId?'Costo directo':'Costo indirecto',comprobante:d.tipo,compId:nid,cuotaId:d.cuotaId||'',auto:true,creado:new Date().toISOString()};
     const det=Math.min(num(d.det),neto);
     if(neto-det>0)await save('movimientos',null,{...base,concepto:(V_?'Cobro ':'Pago ')+(compNum(d)||d.tipo)+': '+d.concepto,monto:r2(neto-det),medio:d.medioPago});
     if(det>0)await save('movimientos',null,{...base,concepto:'Detracción '+(compNum(d)||d.tipo),monto:det,medio:V_?MEDIOS[2]:d.medioPago==='Efectivo'?MEDIOS[0]:d.medioPago});
   }
-  await patch('comprobantes',nid,{movId:''});
  }};
 PRE.comprobantes=d=>({libro:d.libro||'Venta',fecha:hoy(),tipo:'Factura',afecto:'Incluye IGV',detPct:d.libro==='Venta'?'12':'0',cuenta:'632'});
 /** Dígito verificador del RUC (módulo 11). */
@@ -81,6 +81,7 @@ const porRegistrar=()=>S.movimientos.filter(x=>!compDe(x)&&(x.categoria==='Cobro
 Object.assign(M,{conTab:'ventas',conPer:hoy().slice(0,7)});
 const perOpts=()=>{const y=new Set([hoy().slice(0,4)]),m=new Set(Array.from({length:12},(_,i)=>mesAdd(hoy().slice(0,7),-i)));for(const x of [...S.comprobantes,...S.movimientos])if(/^\d{4}-\d\d/.test(x.fecha||'')){y.add(x.fecha.slice(0,4));m.add(x.fecha.slice(0,7))}return [...[...y].sort().reverse().map(a=>[a,'Todo '+a]),...[...m].sort().reverse().map(a=>[a,mesNom(a)])]};
 V.contabilidad=()=>{
+  const libros=U.rol!=='Administración';if(!libros&&!['ventas','compras'].includes(M.conTab))M.conTab='ventas';
   const per=M.conPer,R=resultados(per),pend=porRegistrar(),tb=M.conTab,D=S.comprobantes.filter(c=>String(c.fecha).startsWith(per)).sort((a,b)=>String(b.fecha).localeCompare(a.fecha));
   let cuerpo='';
   if(tb==='ventas'||tb==='compras'){const V_=tb==='ventas',L=D.filter(c=>c.libro===(V_?'Venta':'Compra'));
@@ -91,9 +92,9 @@ V.contabilidad=()=>{
   }else if(tb==='balance'){const Y=mayor(per);
     cuerpo='<h3>Balance de comprobación</h3>'+(Y.length?`<div class="scroll"><table><thead><tr><th>Cuenta</th><th class="r">Debe</th><th class="r">Haber</th><th class="r">Saldo deudor</th><th class="r">Saldo acreedor</th></tr></thead><tbody>${Y.map(x=>`<tr><td>${x.c} ${esc(CTA[x.c]||'')}</td><td class="r">${sol(x.d)}</td><td class="r">${sol(x.h)}</td><td class="r">${x.s>0?sol(x.s):''}</td><td class="r">${x.s<0?sol(-x.s):''}</td></tr>`).join('')}</tbody></table></div><p class="note">Solo suma los movimientos del periodo elegido, sin saldos anteriores.</p>`:vacio('Sin movimientos en este periodo.'));
   }else cuerpo=`<h3>Estado de resultados</h3><div class="calc" style="max-width:560px"><div><span>Ventas sin IGV y otros ingresos</span><b>${sol(R.ing)}</b></div><div><span>Costos de proyectos: materiales, honorarios, contratistas y planilla de obra</span><b>− ${sol(R.dir)}</b></div><div><span>Utilidad bruta</span><b>${sol(R.ing-R.dir)}</b></div><div><span>Gastos de la empresa</span><b>− ${sol(R.otros)}</b></div><div class="t"><span>Resultado antes de impuestos</span><span>${sol(R.res)}</span></div></div><p class="note">Se calcula con lo facturado en el periodo, aunque todavía no se cobre. Tu contador agrega depreciación y ajustes de cierre.</p>`;
-  return band('Contabilidad','Ventas, compras y libro diario con el plan contable peruano, listos para tu contador.',`<div class="kpis">${kpi('Ventas sin IGV',sol0(R.ing))}${kpi('Costos y gastos',sol0(R.dir+R.otros))}${kpi('Resultado',sol0(R.res),'g')}${kpi('Pagos por sustentar',pend.length)}</div>`)+
-  `<main>${srvNota()}<div class="row" style="margin-bottom:12px"><label for="conPer" style="margin:0">Periodo</label><select id="conPer" data-msel="conPer" style="width:auto">${opt(perOpts(),per)}</select><span class="sp"></span><button class="g" id="conXls">Descargar Excel para el contador</button></div>
-  ${tabs('conTab',[['ventas','Ventas'],['compras','Compras'],['diario','Libro diario'],['balance','Balance'],['resultados','Resultados']])}<section class="card">${cuerpo}</section>
+  return band('Contabilidad','Ventas, compras y libro diario con el plan contable peruano, listos para tu contador.',`<div class="kpis">${kpi('Ventas sin IGV',sol0(R.ing))}${libros?kpi('Costos y gastos',sol0(R.dir+R.otros))+kpi('Resultado',sol0(R.res),'g'):''}${kpi('Pagos por sustentar',pend.length)}</div>`)+
+  `<main>${srvNota()}<div class="row" style="margin-bottom:12px"><label for="conPer" style="margin:0">Periodo</label><select id="conPer" data-msel="conPer" style="width:auto">${opt(perOpts(),per)}</select><span class="sp"></span>${libros?'<button class="g" id="conXls">Descargar Excel para el contador</button>':''}</div>
+  ${tabs('conTab',[['ventas','Ventas'],['compras','Compras'],...(libros?[['diario','Libro diario'],['balance','Balance'],['resultados','Resultados']]:[])])}<section class="card">${cuerpo}</section>
   ${pend.length?`<section class="card sec"><h3>Dinero en Caja sin comprobante registrado</h3><p class="mut" style="margin-top:0">Registra el comprobante y elige «Ya está en Caja» para enlazarlos.</p>${pend.slice(0,12).map(x=>`<div class="chk"><span class="sp">${fdate(x.fecha)} · ${esc(x.concepto)} · <b>${sol(x.monto)}</b></span><button class="s" data-compmov="${esc(x.id)}">Registrar comprobante</button></div>`).join('')}${pend.length>12?`<p class="mut">Y ${pend.length-12} más.</p>`:''}</section>`:''}
   <p class="note">Es un control para ti y tu contador. No reemplaza los registros electrónicos de SUNAT (SIRE) ni su revisión.</p></main>`;
 };
