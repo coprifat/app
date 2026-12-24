@@ -76,7 +76,7 @@ const cuotaSaldo=q=>Math.max(0,r2(num(q.monto)-cuotaPag(q)));
 const cuotaEst=q=>cuotaSaldo(q)<.01?'Pagada':days(q.vence)!==null&&days(q.vence)<0?'Vencida':cuotaPag(q)?'Parcial':'Por vencer';
 const cuotaOpts=()=>[['','Ninguna'],...S.cuotas.map(q=>[q.id,pryLabel(q.proyectoId)+' · '+q.concepto+' ('+sol0(q.monto)+')'])];
 SCH.cuotas={t:'cuota por cobrar',fem:1,f:()=>[['proyectoId','Proyecto','select',0,pryOpts()],['concepto','Concepto','text',1],['monto','Monto con IGV (S/)','number',1],['vence','Vence','date',1],['notas','Notas','area']],
-  pre:d=>{if(!num(d.monto))throw 'Escribe el monto de la cuota'}};
+  pre:d=>{if(!num(d.monto))throw ['monto','Escribe el monto de la cuota']}};
 PRE.cuotas=d=>({concepto:'Cuota',vence:hoy(),proyectoId:d.pry||''});
 const cuotaCli=q=>byId('clientes',pry(q.proyectoId)?.clienteId)||{};
 const plan={proyectoId:'',pct:'50, 30, 20',inicio:hoy(),cada:30};

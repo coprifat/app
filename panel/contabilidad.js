@@ -26,10 +26,10 @@ SCH.comprobantes={t:o=>o.libro==='Venta'?'comprobante de venta':'comprobante de 
   ['detPct','Detracción (solo facturas de más de S/ 700)','select',0,DETR],
   ...(saldo?[['movId',V_?'Cobro':'Pago','select',0,[['',V_?'Todavía no lo cobro':'Todavía no lo pago'],['nuevo',V_?'Cobrado hoy: regístralo en Caja':'Pagado hoy: regístralo en Caja'],...movLibres(o.libro,o.id).map(x=>[x.id,'Ya está en Caja: '+fdate(x.fecha)+' '+sol0(x.monto)+' '+String(x.concepto||'').slice(0,40)])]],['medioPago','Medio de pago (si se paga hoy)','select',0,lst('medios')]]:[])]},
  pre:(d,prev,id)=>{
-  if(!num(d.total))throw 'Escribe el importe total';
+  if(!num(d.total))throw ['total','Escribe el importe total'];
   d.ruc=String(d.ruc||'').replace(/\D/g,'');d.serie=String(d.serie||'').toUpperCase();
-  if(d.tipo==='Factura'&&!rucOk(d.ruc))throw 'La factura necesita un RUC válido de 11 dígitos';
-  if(d.ruc.length===11&&!rucOk(d.ruc))throw 'Ese RUC no es válido: revisa los dígitos';
+  if(d.tipo==='Factura'&&!rucOk(d.ruc))throw ['ruc','La factura necesita un RUC válido de 11 dígitos'];
+  if(d.ruc.length===11&&!rucOk(d.ruc))throw ['ruc','Ese RUC no es válido: revisa los dígitos'];
   if(d.numero&&S.comprobantes.some(c=>c.id!==id&&c.libro===d.libro&&c.tipo===d.tipo&&c.serie===d.serie&&String(c.numero)===String(d.numero)&&(d.libro==='Venta'||c.ruc===d.ruc)))throw 'Ese comprobante ya está registrado';
   const rh=d.tipo==='Recibo por honorarios',g=d.afecto==='Incluye IGV'&&!rh&&d.tipo!=='Otro';
   d.base=g?r2(num(d.total)/(1+num(S.cfg.igv)/100)):r2(d.total);d.igv=r2(num(d.total)-d.base);

@@ -10,9 +10,11 @@ SCH.trabajadores={t:'persona',fem:1,note:'Registra aquí a todo el equipo. El ca
   ['area','Área','select',0,lst('areas')],['tipo','Cómo se le paga','select',0,TW],['categoria','Categoría (solo obra)','select',0,['Operario','Oficial','Peón']],
   ['sueldo','Sueldo mensual o jornal diario (S/)','number'],['pension','Pensión','select',0,['ONP','Habitat','Integra','Prima','Profuturo']],['asigFam','¿Recibe asignación familiar?','select',0,['No','Sí']],['proyectoId','Obra asignada','select',0,pryOpts()],
   ['ingreso','Fecha de ingreso','date'],['sctr','SCTR vigente hasta','date'],['examen','Examen médico vigente hasta','date'],['estado','Estado','select',0,['Activo','Cesado']],['notas','Notas','area']],
- pre:d=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw 'Revisa el DNI';if(d.tipo===TW[0]&&d.sueldo!==undefined&&num(d.sueldo)<rmvDe(hoy().slice(0,7)))throw 'El sueldo mensual no puede ser menor que el mínimo, '+sol0(rmvDe(hoy().slice(0,7)));if(d.tipo===TW[2]&&!num(d.sueldo))throw 'Escribe el jornal diario acordado'}};
+ pre:d=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw ['dni','Revisa el DNI'];if(d.tipo===TW[0]&&num(d.sueldo)&&num(d.sueldo)<rmvDe(hoy().slice(0,7)))throw ['sueldo','El sueldo mensual no puede ser menor que el mínimo, '+sol0(rmvDe(hoy().slice(0,7)))+'. Si todavía no lo decides, déjalo vacío.'];if(d.tipo===TW[2]&&!num(d.sueldo))throw ['sueldo','Escribe el jornal diario acordado']}};
 PRE.trabajadores=()=>({tipo:TW[1],area:'Obra',pension:'ONP',estado:'Activo',ingreso:hoy()});
 ALERTAS.push(()=>activos().filter(w=>w.tipo!==TW[3]).flatMap(w=>[['sctr','SCTR'],['examen','Examen médico']].filter(([k])=>w[k]&&days(w[k])<=15).map(([k,n])=>[days(w[k])<0?'b':'',`${n} de ${esc(w.nombre)} ${days(w[k])<0?'venció':'vence'} el ${fdate(w[k])}`])));
+
+ALERTAS.push(()=>esDueno()?activos().filter(w=>w.tipo===TW[0]&&!num(w.sueldo)).map(w=>['',`Falta el sueldo de ${esc(w.nombre)}: no saldrá en la planilla`]):[]);
 
 /* ---------- asistencia ---------- */
 Object.assign(M,{asF:hoy(),asD:{},plTipo:'obra',plDesde:'',plMes:hoy().slice(0,7),plP:''});
@@ -54,7 +56,7 @@ const plaTot=p=>{const L=p.detalle||[],s=k=>suma(L,x=>x[k]);return {base:s('base
 const plaAporte=p=>{const L=p.detalle||[],afp=suma(L.filter(x=>x.pension&&x.pension!=='ONP'),x=>x.pen);return {afp,pub:r2(plaTot(p).desc+plaTot(p).aportes-afp)}};
 function plaBorrador(){
   if(M.plTipo==='obra'){const pid=M.plP||S.proyectos.find(p=>p.estado==='En obra')?.id||S.proyectos[0]?.id||'';const de=M.plDesde||lunes(hoy()),a=isoAdd(de,6);return {tipo:'Obra semanal',proyectoId:pid,desde:de,hasta:a,detalle:activos().filter(deObra).map(w=>calcObra(w,pid,de,a)).filter(Boolean)}}
-  const n=new Date(+M.plMes.slice(0,4),+M.plMes.slice(5),0).getDate();return {tipo:'Oficina mensual',proyectoId:'',desde:M.plMes+'-01',hasta:M.plMes+'-'+n,detalle:activos().filter(w=>w.tipo===TW[0]).map(w=>calcMes(w,M.plMes)).filter(Boolean)};
+  const n=new Date(+M.plMes.slice(0,4),+M.plMes.slice(5),0).getDate();return {tipo:'Oficina mensual',proyectoId:'',desde:M.plMes+'-01',hasta:M.plMes+'-'+n,detalle:activos().filter(w=>w.tipo===TW[0]&&num(w.sueldo)).map(w=>calcMes(w,M.plMes)).filter(Boolean)};
 }
 const tablaPla=L=>`<table class="stack"><thead><tr><th>Persona</th><th class="r">Días</th><th class="r">Ganado</th><th class="r">Movilidad</th><th class="r">Descuentos</th><th class="r">A pagar</th><th class="r">Aportes</th><th class="r">Costo real</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.nombre)}</b><div class="mut">${esc(x.cargo)}${num(x.ext)?' · '+x.ext+' h extra':''}</div></td><td class="r">${x.dias}</td><td class="r">${sol(x.base)}</td><td class="r">${sol(x.mov)}</td><td class="r">${sol(x.desc)}</td><td class="r"><b>${sol(x.neto)}</b></td><td class="r">${sol(num(x.salud)+num(x.sctr))}</td><td class="r">${sol(x.costo)}</td></tr>`).join('')}</tbody></table>`;
 
