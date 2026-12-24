@@ -179,7 +179,20 @@ const LOGO0=document.querySelector('.logo img')?.src||'';
 function applyLogo(){const i=document.querySelector('.logo img');if(i)i.src=DAT.logo||LOGO0}
 const cel9=n=>String(n||'').replace(/\D/g,'').slice(-9).replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 const setDot=(c,t)=>{$('dbdot').className='dot '+c;$('dbtxt').textContent=t};
+/* Un toque, un registro: mientras algo se guarda, el mismo botón no vuelve a responder. */
+let pend=0,nEscr=0,clicKey='';const enCurso=new Set(),LEE=['list','accesos','historial'];
+const firma=b=>b.id||Object.keys(b.dataset).filter(k=>k!=='c').sort().join();   // por tipo de botón: al pagar una fila, la siguiente sube a su lugar
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('button');if(!b||b.closest('#dlg'))return;
+  const k=firma(b);if(enCurso.has(k)){e.stopImmediatePropagation();e.preventDefault();toast('Guardando, espera un momento…');return}
+  clicKey=k;setTimeout(()=>{if(clicKey===k)clicKey=''});
+},true);
 async function call(body){
+  if(real||LOCAL||LEE.includes(body.action))return llama(body);
+  if(clicKey)enCurso.add(clicKey);pend++;nEscr++;
+  try{return await llama(body)}finally{pend--;setTimeout(()=>{if(!pend)enCurso.clear()},300)}
+}
+async function llama(body){
   if(real)throw {error:'prueba'};
   if(LOCAL){if(PRAC)guardaPractica();return {ok:true}}
   if(!API.url||!API.clave)throw {error:'config'};
@@ -187,11 +200,15 @@ async function call(body){
   const j=await r.json();if(!j.ok)throw j;return j;
 }
 const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* Si se cortó el internet no se sabe si la hoja llegó a guardar: al reintentar lo mismo se usa el mismo id, y no se repite. */
+const idsRe=new Map(),huella=(col,d)=>col+JSON.stringify({...d,id:0,creado:0,actualizado:0});
+const idPara=(col,d)=>idsRe.get(huella(col,d))||genId();
 async function load(silent){
   if(LOCAL||real)return;
   if(locked()){setDot('off','Acceso restringido');render();return}
-  if(syncing)return;syncing=true;
-  try{const j=await call({action:'list'});if(LOCAL||real)return;U=usuarioDe(j.usuario);AUT=j.autorizaciones||[];SEG=j.seguridad||SEG;if(!veVista(view))view='mitrabajo';srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();badKey=false;
+  if(syncing)return;syncing=true;const n0=nEscr,p0=pend;
+  try{const j=await call({action:'list'});if(LOCAL||real)return;if(p0||nEscr!==n0){setTimeout(()=>load(true),1200);return}   // se guardó algo mientras se leía: esa lista ya es vieja
+    U=usuarioDe(j.usuario);AUT=j.autorizaciones||[];SEG=j.seguridad||SEG;if(!veVista(view))view='mitrabajo';srvVer=String(j.version||'');DRV=j.drive||{};if(j.datos){DAT={...DAT0,...j.datos};datOk=true;if(!empDirty)emp=null}applyLogo();for(const c of COLS)S[c]=j.data[c]||[];S.cfg={...DEF,...j.cfg};lastSync=new Date();badKey=false;
     ls.set('cop_cache',JSON.stringify({data:j.data,cfg:j.cfg,usuario:U}));
     setDot('on','Sincronizado con Google Sheets · '+lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}));render()}
   catch(e){if(e?.error==='clave'){badKey=true;lockOut();setDot('off','Clave incorrecta');render()}else setDot('off','Sin conexión: mostrando la última copia guardada')}
@@ -200,13 +217,14 @@ async function load(silent){
 async function save(col,id,data){
   if(!LOCAL&&!API.url){toast('Primero conecta tu hoja en Conexión');throw new Error('nodb')}
   if(COLS_NEW.includes(col)&&srvOld()){toast('Falta pegar el Code 3.2 para guardar aquí');throw new Error('srv')}
+  const hu=id?'':huella(col,data),nid=id||idPara(col,data);
   data.actualizado=new Date().toISOString();
-  const nid=id||genId(),row={...data,id:nid},i=S[col].findIndex(x=>x.id===nid);
+  const row={...data,id:nid},i=S[col].findIndex(x=>x.id===nid);
   const prev=i>=0?S[col][i]:null;
   if(i>=0)S[col][i]=row;else S[col].push(row);
   render();
-  try{await call({action:'save',col,id:nid,data})}catch(e){if(prev)S[col][i]=prev;else S[col]=S[col].filter(x=>x.id!==nid);render();toast(errTxt(e));throw e}
-  return nid;
+  try{await call({action:'save',col,id:nid,data})}catch(e){if(prev)S[col][i]=prev;else S[col]=S[col].filter(x=>x.id!==nid);render();toast(errTxt(e));if(!e?.error){if(hu)idsRe.set(hu,nid);setTimeout(()=>load(true),1500)}throw e}
+  idsRe.delete(hu);return nid;
 }
 const errTxt=e=>({clave:'Clave incorrecta',permiso:'Tu rol no puede cambiar esto',principal:'Solo el dueño, con la clave principal, puede hacer esto',aprobacion:'Esto necesita la aprobación de Gerencia',tope:'Enviado al dueño: se guardará cuando lo autorice',freno:'Eliminaste demasiados registros en una hora. Avisa al dueño',cambio:'Ese registro cambió después del pedido. Recházalo y pide que lo envíen de nuevo',corta:'Usa al menos 12 caracteres, con letras y números',prueba:'Estás mirando como otro rol: aquí no se guarda nada'})[e?.error]||'No se pudo guardar: revisa tu internet';
 const srvOld=()=>!!srvVer&&parseFloat(srvVer)<2;
@@ -214,11 +232,13 @@ const srvOld=()=>!!srvVer&&parseFloat(srvVer)<2;
 async function saveMany(items){
   if(srvOld()){toast('Falta pegar el Code 3.2 para guardar aquí');throw new Error('srv')}
   const now=new Date().toISOString(),prev={};
-  const list=items.map(x=>({col:x.col,id:x.id||genId(),data:{creado:now,...x.data,actualizado:now}}));
+  const hus=items.map(x=>x.id?'':huella(x.col,x.data));
+  const list=items.map(x=>({col:x.col,id:x.id||idPara(x.col,x.data),data:{creado:now,...x.data,actualizado:now}}));
   for(const x of list){delete x.data.id;prev[x.col]??=S[x.col].slice();const row={...x.data,id:x.id},i=S[x.col].findIndex(y=>y.id===x.id);if(i>=0)S[x.col][i]=row;else S[x.col].push(row)}
   render();
   try{for(let i=0;i<list.length;i+=200)await call({action:'savemany',items:list.slice(i,i+200)})}
-  catch(e){for(const c in prev)S[c]=prev[c];render();toast(errTxt(e));load(true);throw e}
+  catch(e){for(const c in prev)S[c]=prev[c];render();toast(errTxt(e));if(!e?.error)hus.forEach((h,i)=>h&&idsRe.set(h,list[i].id));load(true);throw e}
+  hus.forEach(h=>idsRe.delete(h));
   return list.map(x=>x.id);
 }
 async function del(col,id){const old=S[col];S[col]=S[col].filter(x=>x.id!==id);render();try{await call({action:'delete',col,id})}catch(e){S[col]=old;render();toast(['permiso','prueba','freno'].includes(e?.error)?errTxt(e):'No se pudo eliminar')}}
@@ -278,11 +298,11 @@ function openForm(col,id,preset,escrito){
   $('dlgf').innerHTML=`<h2>${id?'Editar':sc.fem?'Nueva':'Nuevo'} ${esc(tit)}</h2>${sc.note?`<p class="note">${sc.note}</p>`:''}${ver||''}<div class="f">${h}</div>
   <div class="row" style="margin-top:18px">${id&&!real&&puedeBorrar(col)?`<button type="button" class="x" id="dDel">Eliminar</button>`:''}<span class="sp"></span>
   <button type="button" id="dCan">Cancelar</button>${real?'<button type="button" class="p" id="dVer">Volver a mi vista para guardar</button>':'<button class="p" id="dOk">Guardar</button>'}</div>`;
-  dlgState={col,id};
+  const mio=dlgState={col,id},nid=id||preset?.id||genId();   // un solo id mientras el formulario esté abierto
   $('dCan').onclick=()=>closeDlg();
   if(real)$('dVer').onclick=()=>{const w={};for(const [k,,t] of fields){const v=$('f_'+k).value;w[k]=t==='number'&&v===''?'':v}closeDlg();verComo(null);openForm(col,id,preset,w);toast('Ya estás en tu vista. Revisa y toca Guardar')};
   if($('dDel'))$('dDel').onclick=e=>{const b=e.target;if(b.dataset.c){del(col,id);closeDlg();toast('Eliminado')}else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez'}};
-  $('dlgf').onsubmit=async e=>{e.preventDefault();if(real)return;$('dErr')?.remove();
+  $('dlgf').onsubmit=async e=>{e.preventDefault();if(real||$('dOk').disabled)return;$('dErr')?.remove();
     const d={...o},nuevas=[];delete d.id;
     for(const [k,l,t,,op] of fields){let v=$('f_'+k).value;
       if(v==='__otra'){v=limpio($('fx_'+k).value);if(!v){errForm('Escribe la nueva opción en «'+l+'»',k);return}v=op.find(x=>llano(x)===llano(v))||v}
@@ -290,18 +310,20 @@ function openForm(col,id,preset,escrito){
       if(op?.lista&&esDueno()&&d[k]&&!op.includes(d[k])&&d[k]!==o[k]&&($('fx_'+k)||!parecida(op.lista,d[k])))nuevas.push([op.lista,limpio(d[k])])}
     const imp=nuevas.find(x=>x[0]==='cargos'&&cargoInfo(x[1]).imp);
     if(imp&&$('dOk').dataset.imp!==imp[1]){$('dOk').dataset.imp=imp[1];$('dOk').textContent='Entiendo, guardar';$('dImp')?.remove();$('dOk').parentElement.insertAdjacentHTML('beforebegin','<div class="alert" id="dImp" style="margin-top:14px">'+esc(cargoAviso(imp[1]))+'</div>');$('dImp').scrollIntoView({block:'nearest'});return}
-    if(sc.pre)try{sc.pre(d,id?byId(col,id):null,id)}catch(m){Array.isArray(m)?errForm(m[1],m[0]):errForm(typeof m==='string'?m:'Revisa los datos');return}
+    if(sc.pre)try{sc.pre(d,id?byId(col,id):null,nid)}catch(m){Array.isArray(m)?errForm(m[1],m[0]):errForm(typeof m==='string'?m:'Revisa los datos');return}
+    const av=sc.aviso?.(d,id?byId(col,id):null,nid);
+    if(av&&$('dOk').dataset.av!==av){errForm(av);$('dOk').dataset.av=av;$('dOk').textContent='Es otra persona, guardar';return}
     if(col==='proyectos'&&!d.fases)d.fases=FASES.map(()=>false);
     if(!id)d.creado=new Date().toISOString();
     const prev=id?byId(col,id):null;
     const paga=col==='entregables'&&d.estado==='Pagado'&&prev?.estado!=='Pagado'&&num(d.precio);
-    $('dOk').disabled=true;
-    try{const nid=id||preset?.id||genId(),junto=[...(paga?[movPago(d)]:[]),...(sc.junto?sc.junto(nid,d,prev):[])];
+    const bo=$('dOk'),bt=bo.textContent;bo.disabled=true;bo.textContent='Guardando…';
+    try{const junto=[...(paga?[movPago(d)]:[]),...(sc.junto?sc.junto(nid,d,prev):[])];
       if(junto.length)await saveMany([{col,id:nid,data:d},...junto]);else await save(col,nid,d);
-      closeDlg();toast(nuevas.length?'Guardado. Agregué «'+nuevas.map(x=>x[1]).join('», «')+'» a tus listas':'Guardado');
+      if(dlgState===mio)closeDlg();toast(nuevas.length?'Guardado. Agregué «'+nuevas.map(x=>x[1]).join('», «')+'» a tus listas':'Guardado');
       if(nuevas.length)await agregaA(nuevas);
       if(sc.post)await sc.post(nid,d,prev);
-    }catch(e){if(e?.error==='tope'){closeDlg();load(true)}else if(dlgState&&$('dOk')){$('dOk').disabled=false;errForm(e?.message==='srv'?'Falta pegar el Code 3.2 para guardar aquí':e?.message==='nodb'?'Primero conecta tu hoja en Conexión':errTxt(e))}}
+    }catch(e){if(e?.error==='tope'){if(dlgState===mio)closeDlg();load(true)}else if(dlgState===mio){bo.disabled=false;bo.textContent=bt;errForm(e?.message==='srv'?'Falta pegar el Code 3.2 para guardar aquí':e?.message==='nodb'?'Primero conecta tu hoja en Conexión':errTxt(e))}}
   };
   $('dlg').showModal();
 }
@@ -721,15 +743,15 @@ function aiPrompt(){
   return `Eres el asistente de gestión de COPRIFAT (Constructora Privada Familia Turpo), una empresa naciente de diseño de viviendas e ingeniería en Puno, Perú, dirigida por Frank, que quiere especializarse en estructuras. Trabaja con colaboradores por entregable y busca crecer hasta ser constructora. Responde en español, claro y breve. Usa montos en soles (S/). Basa todo en los DATOS; si algo no está en los datos, dilo y no lo inventes. Los planos con firma requieren un profesional colegiado.\n\nDATOS (JSON):\n${JSON.stringify(ctx)}\n\nPREGUNTA:\n${q}`;
 }
 </script>
-<script src="comercial.js?v=3.4"></script>
-<script src="contabilidad.js?v=3.4"></script>
-<script src="impuestos.js?v=3.4"></script>
-<script src="obra.js?v=3.4"></script>
-<script src="ajustes.js?v=3.4"></script><script src="acceso.js?v=3.4"></script><script src="relevo.js?v=3.4"></script>
-<script src="personal.js?v=3.4"></script>
-<script src="campo.js?v=3.4"></script>
-<script src="aprende.js?v=3.4"></script>
-<script src="demo.js?v=3.4"></script>
+<script src="comercial.js?v=3.5"></script>
+<script src="contabilidad.js?v=3.5"></script>
+<script src="impuestos.js?v=3.5"></script>
+<script src="obra.js?v=3.5"></script>
+<script src="ajustes.js?v=3.5"></script><script src="acceso.js?v=3.5"></script><script src="relevo.js?v=3.5"></script>
+<script src="personal.js?v=3.5"></script>
+<script src="campo.js?v=3.5"></script>
+<script src="aprende.js?v=3.5"></script>
+<script src="demo.js?v=3.5"></script>
 <script>
 /* ---------- arranque ---------- */
 try{const c=JSON.parse(ls.get('cop_cache')||'null');if(c){for(const k of COLS)S[k]=c.data[k]||[];S.cfg={...DEF,...c.cfg};U=usuarioDe(c.usuario)}}catch(_){}

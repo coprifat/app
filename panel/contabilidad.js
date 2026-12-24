@@ -30,7 +30,7 @@ SCH.comprobantes={t:o=>o.libro==='Venta'?'comprobante de venta':'comprobante de 
   d.ruc=String(d.ruc||'').replace(/\D/g,'');d.serie=String(d.serie||'').toUpperCase();
   if(d.tipo==='Factura'&&!rucOk(d.ruc))throw ['ruc','La factura necesita un RUC válido de 11 dígitos'];
   if(d.ruc.length===11&&!rucOk(d.ruc))throw ['ruc','Ese RUC no es válido: revisa los dígitos'];
-  if(d.numero&&S.comprobantes.some(c=>c.id!==id&&c.libro===d.libro&&c.tipo===d.tipo&&c.serie===d.serie&&String(c.numero)===String(d.numero)&&(d.libro==='Venta'||c.ruc===d.ruc)))throw 'Ese comprobante ya está registrado';
+  if(d.numero&&S.comprobantes.some(c=>c.id!==id&&c.libro===d.libro&&c.tipo===d.tipo&&c.serie===d.serie&&String(c.numero)===String(d.numero)&&(d.libro==='Venta'||c.ruc===d.ruc)))throw ['numero','Ese comprobante ya está registrado'];
   const rh=d.tipo==='Recibo por honorarios',g=d.afecto==='Incluye IGV'&&!rh&&d.tipo!=='Otro';
   d.base=g?r2(num(d.total)/(1+num(S.cfg.igv)/100)):r2(d.total);d.igv=r2(num(d.total)-d.base);
   d.ret=rh&&num(d.total)>1500&&d.suspension!=='Sí'&&retiene4ta()?r2(num(d.total)*.08):0;
