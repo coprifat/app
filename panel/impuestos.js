@@ -2,8 +2,8 @@
 const REG={RMT:'Régimen MYPE Tributario (RMT)',RER:'Régimen Especial (RER)',RG:'Régimen General',NRUS:'Nuevo RUS (solo persona natural)'};
 const UIT={2026:5500};                       // D.S. 301-2025-EF
 const trib=()=>({regimen:'RMT',ruc:'',saldoIgv:0,coef:0,bc:'No',...ajuste('tributario')});
-const uitDe=y=>num(trib()['uit'+y])||UIT[y]||UIT[2026];
-const uitConf=y=>!!(num(trib()['uit'+y])||UIT[y]);
+const uitDe=y=>num(montos()['uit'+y])||num(trib()['uit'+y])||UIT[y]||UIT[2026];
+const uitConf=y=>!!(num(montos()['uit'+y])||num(trib()['uit'+y])||UIT[y]);
 const retiene4ta=()=>['RMT','RG'].includes(trib().regimen);
 
 /* Vencimiento mensual: 11.º a 17.º día hábil del mes siguiente según el último dígito del RUC (R.S. 281-2022/SUNAT) */
@@ -47,7 +47,7 @@ function taxAnual(y){
 const taxResumen=()=>{const T=trib(),m=taxMeses().slice(-2);return {regimen:REG[T.regimen],tiene_ruc:!!T.ruc,meses:m.map(x=>({mes:mesNom(x.p),igv:x.igv,renta:r2(x.renta+x.cuota),retencion_4ta:x.ret,vence:x.vence}))}};
 const detSaldo=()=>r2(suma(S.movimientos.filter(x=>x.medio===MEDIOS[2]),x=>x.tipo==='Ingreso'?num(x.monto):-num(x.monto)));
 
-SCH.ajustes={t:'datos tributarios',f:()=>{const y=+hoy().slice(0,4);return [['ruc','RUC (déjalo vacío si aún no lo tienes)','text'],['regimen','Régimen','select',0,Object.entries(REG)],['saldoIgv','Saldo a favor de IGV antes de usar la app (S/)','number'],['coef','Coeficiente de renta en % (si tu contador lo calculó)','number'],['bc','¿Eres Buen Contribuyente?','select',0,['No','Sí']],['uit'+y,'Valor de la UIT '+y+(uitConf(y)?'':' (por confirmar)'),'number'],['uit'+(y+1),'Valor de la UIT '+(y+1)+' (cuando se publique)','number']]},
+SCH.ajustes={t:'datos tributarios',f:()=>{return [['ruc','RUC (déjalo vacío si aún no lo tienes)','text'],['regimen','Régimen','select',0,Object.entries(REG)],['saldoIgv','Saldo a favor de IGV antes de usar la app (S/)','number'],['coef','Coeficiente de renta en % (si tu contador lo calculó)','number'],['bc','¿Eres Buen Contribuyente?','select',0,['No','Sí']]]},
  pre:d=>{d.ruc=String(d.ruc||'').replace(/\D/g,'');if(d.ruc&&!rucOk(d.ruc))throw 'Ese RUC no es válido: revisa los 11 dígitos';if(d.ruc.startsWith('20')&&d.regimen==='NRUS')throw 'El Nuevo RUS es solo para personas naturales'}};
 
 M.taxPer='';
@@ -58,7 +58,7 @@ V.impuestos=()=>{
   return band('Impuestos','Cuánto separar cada mes para SUNAT y cuándo vence. Se calcula con lo que registras en Contabilidad.',
   `<div class="kpis">${kpi('A pagar por '+mesNom(m.p),sol0(taxDebe(m)),'g')}${kpi('Vence',m.vence?fdate(m.vence):'Falta tu RUC')}${kpi('Ventas del año sin IGV',sol0(A.ing))}${kpi('Fondo de detracciones',sol0(dSal))}</div>`)+
   `<main>${srvNota()}${T.ruc?'':`<div class="alert"><b>Aún no registras tu RUC.</b> Hasta que la empresa lo tenga, estos montos son una simulación en el ${esc(REG[T.regimen])}. Cuando lo tengas, ponlo en «Datos tributarios» y verás tus fechas exactas.</div>`}
-  ${uitConf(y)?'':`<div class="alert">La UIT ${y} no está registrada: se usa S/ ${U}. Confírmala y escríbela en «Datos tributarios».</div>`}
+  ${uitConf(y)?'':`<div class="alert">La UIT ${y} no está registrada: se usa S/ ${U}. El dueño la escribe en Empresa › Ajustes.</div>`}
   <div class="g2"><section class="card"><div class="row"><h3 style="margin:0">Mes</h3><select data-msel="taxPer" aria-label="Mes" style="width:auto">${opt(R.slice().reverse().map(x=>[x.p,mesNom(x.p)]),m.p)}</select><span class="sp"></span><button class="s" id="taxCfg">Datos tributarios</button></div>
   <div class="calc" style="margin-top:12px">${nr?fila('Cuota mensual del Nuevo RUS',m.cuota,m.pRenta,'Impuestos: renta')+(Math.max(m.bruto,m.compras)>8000?'<div style="color:var(--bad)">Pasaste S/ 8,000 en el mes: ya no corresponde el Nuevo RUS. Habla con tu contador.</div>':''):
   `<div><span>IGV de tus ventas</span><b>${sol(m.deb)}</b></div><div><span>IGV de tus compras con factura</span><b>− ${sol(m.cre)}</b></div>${m.antes?`<div><span>Saldo a favor anterior</span><b>− ${sol(m.antes)}</b></div>`:''}${fila('<b>IGV a pagar</b>',m.igv,m.pIgv,'Impuestos: IGV')}${m.saldo?`<div><span>Saldo a favor para el próximo mes</span><b>${sol(m.saldo)}</b></div>`:''}${fila(`<b>Renta mensual</b> (${m.tasa}% de ${sol0(m.base)})`,m.renta,m.pRenta,'Impuestos: renta')}`}
@@ -76,7 +76,7 @@ const G='https://orientacion.sunat.gob.pe/',NORMAS=[
   ['IGV: 18% en total','Se paga cada mes: IGV de tus ventas menos IGV de tus compras con factura. Desde 2026 cambia el reparto interno entre IGV y municipalidades, pero el total sigue en 18%.',G+'node/1114'],
   ['Régimen MYPE Tributario','Para ingresos de hasta 1,700 UIT al año. Renta mensual de 1% hasta 300 UIT; después, 1.5% o tu coeficiente, el mayor. Renta anual: 10% hasta 15 UIT de ganancia y 29.5% por el exceso.',G+'node/1114'],
   ['Otros regímenes','RER: 1.5% mensual, hasta S/ 525,000 al año, sin declaración anual. Nuevo RUS: cuota de S/ 20 o S/ 50, solo personas naturales y sin facturas. General: 29.5% anual.','https://emprender.sunat.gob.pe/ruc/regimenes-tributarios-mype/regimenes-tributarios'],
-  ['UIT 2026: S/ 5,500','El valor de 2027 todavía no estaba publicado al revisar esta página. Cuando salga, escríbelo en Impuestos › Datos tributarios.','https://peruigvcalculadora.com/uit-2027-peru/'],
+  ['UIT 2026: S/ 5,500','El valor de 2027 todavía no estaba publicado al revisar esta página. Cuando salga, escríbelo en Empresa › Ajustes.','https://peruigvcalculadora.com/uit-2027-peru/'],
   ['Fechas de vencimiento','Entre el 11.º y el 17.º día hábil del mes siguiente, según el último dígito del RUC (R.S. 281-2022/SUNAT). La app las calcula; confírmalas con el cronograma oficial.','https://microapps.pe/cronograma-sunat/']]],
  ['Comprobantes y pagos',[
   ['Detracciones','En facturas de más de S/ 700: 12% en arquitectura e ingeniería (planos) y 4% en contratos de construcción. El cliente lo deposita en tu cuenta del Banco de la Nación y ese dinero sirve para pagar impuestos.',G+'3142-03-en-la-prestacion-de-servicios-empresas'],
@@ -88,7 +88,7 @@ const G='https://orientacion.sunat.gob.pe/',NORMAS=[
   ['SIRE','Los registros de ventas y compras se llevan en el sistema electrónico de SUNAT. Si la obligación nace ahora, empieza el primer día del tercer mes siguiente.','https://cpe.sunat.gob.pe/node/131'],
   ['Plan contable','La app usa el PCGE modificado 2019. El nuevo PCGE 2026 será obligatorio desde el 1 de enero de 2028.','https://yo-facturo.com/blog/plan-contable-general-empresarial-pcge-peru/']]],
  ['Personal y planilla',[
-  ['Sueldo mínimo y pensiones','La remuneración mínima es S/ 1,130. ONP: 13%. AFP: 10% más comisión y prima de seguro (1.37%). La empresa paga 9% a EsSalud.','https://calculadoras.tsdfact.com/'],
+  ['Sueldo mínimo y pensiones','La remuneración mínima es S/ 1,230 desde el 1 de octubre de 2026 (D.S. 015-2026-TR). Subirá a S/ 1,300 cuando otro decreto fije la fecha, en el primer semestre de 2027. ONP: 13%. AFP: 10% más comisión y prima de seguro (1.37%). La empresa paga 9% a EsSalud.','https://calculadoras.tsdfact.com/'],
   ['Construcción civil 2026','Jornal por día: operario S/ 89.30, oficial S/ 69.75, peón S/ 62.80. Se suma dominical, BUC (32% o 30%) y movilidad de S/ 8.60. Desde el 1 de enero de 2027: S/ 93.30, S/ 72.85 y S/ 65.60, con movilidad de S/ 9.50.','https://www.capeco.org/descargas/CC2026/CAPECO_FTCCP_Remuneraciones%202026_%20FV.pdf'],
   ['Obras pequeñas','El régimen de construcción civil no se aplica a obras cuyo costo no pase de 50 UIT cada una (D. Leg. 727, art. 12). Ahí el jornal se acuerda bajo el régimen común.',''],
   ['Micro y pequeña empresa','Con registro REMYPE. Micro (hasta 150 UIT): 15 días de vacaciones y SIS. Pequeña (hasta 1,700 UIT): además, dos gratificaciones de medio sueldo y CTS de 15 días por año.','']]],

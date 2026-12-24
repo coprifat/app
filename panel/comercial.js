@@ -1,15 +1,15 @@
 /* COPRIFAT · Comercial: embudo, cuentas por cobrar, cotización en PDF, calendario y tareas */
 const r2=n=>Math.round((num(n)+Number.EPSILON)*100)/100;
 const suma=(L,f)=>r2(L.reduce((a,x)=>a+num(f(x)),0));
-const isoAdd=(s,n)=>{const [y,m,d]=s.split('-').map(Number),t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
+const isoAdd=(s,n)=>{if(!/^\d{4}-\d\d-\d\d/.test(s||''))return '';const [y,m,d]=s.slice(0,10).split('-').map(Number),t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
 const mesNom=p=>{const [y,m]=p.split('-');return MESES[m-1]+' '+y};
-const mesAdd=(p,n)=>{const [y,m]=p.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+const mesAdd=(p,n)=>{if(!/^\d{4}-\d\d/.test(p||''))return '';const [y,m]=p.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 const M={cliVista:'embudo',calMes:hoy().slice(0,7)};   // estado de pantalla
 const vacio=t=>`<div class="empty">${t}</div>`;
 const kpi=(l,n,g='')=>`<div class="kpi"><div class="l">${l}</div><div class="n ${g}">${n}</div></div>`;
 const tabs=(key,L)=>`<div class="tabs">${L.map(([k,l])=>`<button class="s ${M[key]===k?'p':''}" data-mset="${key}" data-val="${k}">${l}</button>`).join('')}</div>`;
-const srvNota=()=>srvOld()?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para guardar aquí</h3><p>Tu hoja de Google usa el servidor ${esc(srvVer)}. Para guardar en este apartado pega el <b>Code 3.1</b> en Apps Script y publica una <b>nueva versión</b>. Tus datos actuales no se tocan.</p></section>`:'';
+const srvNota=()=>srvOld()?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para guardar aquí</h3><p>Tu hoja de Google usa el servidor ${esc(srvVer)}. Para guardar en este apartado pega el <b>Code 3.2</b> en Apps Script y publica una <b>nueva versión</b>. Tus datos actuales no se tocan.</p></section>`:'';
 
 /* ---------- impresión / PDF ---------- */
 function printDoc(titulo,cuerpo){
@@ -62,7 +62,7 @@ V.clientes=()=>{
   if(M.cliVista==='lista')return V.clientesLista().replace('<main>','<main>'+sw);
   const ab=S.clientes.filter(c=>PROB[c.estado||'Prospecto']);
   return band('Embudo de ventas','Cada cliente avanza de etapa hasta cerrar. Así ves a quién llamar hoy y cuánto podrías ganar.',
-  `<div class="kpis">${kpi('Oportunidades abiertas',ab.length)}${kpi('Monto en juego',sol0(suma(ab,montoCli)))}${kpi('Esperado según etapa',sol0(suma(ab,c=>montoCli(c)*PROB[c.estado||'Prospecto']/100)),'g')}</div>`)+
+  `<div class="kpis">${kpi('Oportunidades abiertas',ab.length)}${lee('cotizaciones')?kpi('Monto en juego',sol0(suma(ab,montoCli)))+kpi('Esperado según etapa',sol0(suma(ab,c=>montoCli(c)*PROB[c.estado||'Prospecto']/100)),'g'):''}</div>`)+
   `<main>${sw}<div class="row" style="margin-bottom:12px"><span class="mut sp">El monto esperado usa una probabilidad de referencia por etapa: ${Object.entries(PROB).map(([k,v])=>k+' '+v+'%').join(', ')}.</span><button class="p" data-new="clientes">Nuevo cliente</button></div>
   <div class="kan" tabindex="0" role="region" aria-label="Embudo de ventas">${ETAPAS.map((e,i)=>{const L=S.clientes.filter(c=>(c.estado||'Prospecto')===e);return `<div><h4>${e} <span class="mut">${L.length}${L.length&&suma(L,montoCli)?' · '+sol0(suma(L,montoCli)):''}</span></h4>${L.map(c=>{const d=days(c.proxFecha);return `<div class="kc"><b>${esc(c.nombre)}</b><div class="mut">${esc(c.distrito||'')}${montoCli(c)?' · '+sol0(montoCli(c)):''}</div>${c.proxAccion&&PROB[e]?`<div style="${d!==null&&d<0?'color:var(--bad)':''}">${esc(c.proxAccion)}${c.proxFecha?' · '+fdate(c.proxFecha):''}</div>`:''}
   <div class="row" style="gap:4px;margin-top:6px"><button class="s" data-etapa="${i-1}" data-id="${esc(c.id)}"${i?'':' disabled'} aria-label="Etapa anterior">‹</button><button class="s" data-etapa="${i+1}" data-id="${esc(c.id)}"${i<ETAPAS.length-1?'':' disabled'} aria-label="Etapa siguiente">›</button><button class="s" data-edit="clientes" data-id="${esc(c.id)}">Editar</button><button class="s" data-cot="${esc(c.id)}">Cotizar</button></div></div>`}).join('')||'<div class="mut">Vacío</div>'}</div>`}).join('')}</div></main>`;

@@ -2,15 +2,15 @@
 const TW=['Sueldo mensual','Construcción civil','Jornal, régimen común','Por entregable (honorarios)'];
 /** Jornal básico, BUC % y movilidad diaria del convenio CAPECO-FTCCP. */
 const CCIVIL={2026:{Operario:[89.30,32],Oficial:[69.75,30],'Peón':[62.80,30],mov:8.60},2027:{Operario:[93.30,32],Oficial:[72.85,30],'Peón':[65.60,30],mov:9.50}};
-const RMV=1130,AFP={Habitat:1.47,Integra:1.55,Prima:1.60,Profuturo:1.69},PRIMA=1.37;
+const AFP={Habitat:1.47,Integra:1.55,Prima:1.60,Profuturo:1.69},PRIMA=1.37;
 const plaPar=()=>({reg:'Pequeña empresa',sctr:1.5,...ajuste('planilla')});
 const activos=()=>S.trabajadores.filter(w=>w.estado!=='Cesado');
 const deObra=w=>w.tipo===TW[1]||w.tipo===TW[2];
-SCH.trabajadores={t:'persona',fem:1,note:'Registra aquí a todo el equipo: oficina, especialistas y obra.',f:()=>[['nombre','Nombre completo','text',1],['dni','DNI','text'],['telefono','Celular','tel'],['cargo','Cargo','list',1,['Gerente','Administración','Contador','Arquitecto','Ingeniero estructural','Especialista eléctrico','Especialista sanitario','Residente de obra','Maestro de obra','Almacenero','Operario albañil','Operario fierrero','Oficial','Peón']],
-  ['area','Área','select',0,['Gerencia','Administración','Contabilidad','Arquitectura','Estructuras','Eléctricas','Sanitarias','Metrados','Obra','Seguridad']],['tipo','Cómo se le paga','select',0,TW],['categoria','Categoría (solo obra)','select',0,['Operario','Oficial','Peón']],
+SCH.trabajadores={t:'persona',fem:1,note:'Registra aquí a todo el equipo. El cargo no da acceso a la app: eso se elige en Accesos.',f:()=>[['nombre','Nombre completo','text',1],['dni','DNI','text'],['telefono','Celular','tel'],['cargo','Cargo','list',1,lst('cargos')],
+  ['area','Área','select',0,lst('areas')],['tipo','Cómo se le paga','select',0,TW],['categoria','Categoría (solo obra)','select',0,['Operario','Oficial','Peón']],
   ['sueldo','Sueldo mensual o jornal diario (S/)','number'],['pension','Pensión','select',0,['ONP','Habitat','Integra','Prima','Profuturo']],['asigFam','¿Recibe asignación familiar?','select',0,['No','Sí']],['proyectoId','Obra asignada','select',0,pryOpts()],
   ['ingreso','Fecha de ingreso','date'],['sctr','SCTR vigente hasta','date'],['examen','Examen médico vigente hasta','date'],['estado','Estado','select',0,['Activo','Cesado']],['notas','Notas','area']],
- pre:d=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw 'Revisa el DNI';if(d.tipo===TW[0]&&num(d.sueldo)<RMV)throw 'El sueldo mensual no puede ser menor que el mínimo, S/ '+RMV;if(d.tipo===TW[2]&&!num(d.sueldo))throw 'Escribe el jornal diario acordado'}};
+ pre:d=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw 'Revisa el DNI';if(d.tipo===TW[0]&&d.sueldo!==undefined&&num(d.sueldo)<rmvDe(hoy().slice(0,7)))throw 'El sueldo mensual no puede ser menor que el mínimo, '+sol0(rmvDe(hoy().slice(0,7)));if(d.tipo===TW[2]&&!num(d.sueldo))throw 'Escribe el jornal diario acordado'}};
 PRE.trabajadores=()=>({tipo:TW[1],area:'Obra',pension:'ONP',estado:'Activo',ingreso:hoy()});
 ALERTAS.push(()=>activos().filter(w=>w.tipo!==TW[3]).flatMap(w=>[['sctr','SCTR'],['examen','Examen médico']].filter(([k])=>w[k]&&days(w[k])<=15).map(([k,n])=>[days(w[k])<0?'b':'',`${n} de ${esc(w.nombre)} ${days(w[k])<0?'venció':'vence'} el ${fdate(w[k])}`])));
 
@@ -25,7 +25,7 @@ const asistTab=p=>{const D=asDraft(p.id),W=cuadrilla(p.id),reg=asReg(p.id,M.asF)
   ${W.length?'<div class="row" style="margin-top:14px"><button class="p" id="asOk">Guardar asistencia</button><span class="mut">La planilla de la semana se calcula con estos datos.</span></div>':''}</section>`};
 
 /* ---------- cálculo ---------- */
-const pensionPct=w=>w.pension&&AFP[w.pension]?10+AFP[w.pension]+PRIMA:13;
+const pensionPct=w=>w.pension&&AFP[w.pension]?10+afpDe(w.pension)+primaAfp():13;
 function cerrar(w,r){ // descuentos, aportes y costo
   const par=plaPar(),micro=par.reg==='Microempresa'&&w.tipo!==TW[1];
   r.pen=r2(r.base*pensionPct(w)/100);r.conaf=w.tipo===TW[1]?r2((r.basico+r.dom)*.02):0;r.desc=r2(r.pen+r.conaf);r.neto=r2(r.base+r.mov-r.desc);
@@ -37,7 +37,7 @@ const provPct=()=>({'Microempresa':1/24,'Pequeña empresa':1/24+1/12+1/24,'Régi
 const provTxt=()=>({'Microempresa':'vacaciones de 15 días','Pequeña empresa':'vacaciones de 15 días, dos gratificaciones de medio sueldo y CTS de 15 días','Régimen general':'vacaciones de 30 días, dos gratificaciones y CTS'})[plaPar().reg];
 function calcObra(w,pid,de,a){
   let h=0,e1=0,e2=0;for(const x of S.asistencias){if(x.proyectoId!==pid||x.fecha<de||x.fecha>a)continue;const v=x.detalle?.[w.id];if(!v)continue;h+=num(v.h);e1+=Math.min(2,num(v.e));e2+=Math.max(0,num(v.e)-2)}
-  if(!h)return null;const dias=r2(h/8),cc=w.tipo===TW[1],y=+a.slice(0,4),T=CCIVIL[y]||CCIVIL[2027],[jb,bp]=cc?T[w.categoria]||T['Peón']:[num(w.sueldo),0],J=Math.max(jb,num(w.sueldo));
+  if(!h)return null;const dias=r2(h/8),cc=w.tipo===TW[1],y=+a.slice(0,4),T=ccDe(y),[jb,bp]=cc?T[w.categoria]||T['Peón']:[num(w.sueldo),0],J=Math.max(jb,num(w.sueldo));
   const basico=r2(J*dias),dom=r2(J*dias/6),buc=r2(basico*bp/100),mov=cc?r2(T.mov*Math.ceil(dias)):0,hh=J/8,he=r2(hh*(cc?e1*1.6+e2*2:e1*1.25+e2*1.35)),base=r2(basico+dom+buc+he);
   // construcción civil: vacaciones 10%, indemnización 15% y 40 jornales de gratificación por periodo (7 y 5 meses)
   const prov=cc?r2(basico*.25+dias/6*7*J*40/(+a.slice(5,7)<=7?210:150)):r2((basico+dom)*provPct());
@@ -45,7 +45,7 @@ function calcObra(w,pid,de,a){
 }
 function calcMes(w,m){
   const ini=m+'-01',n=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),fin=m+'-'+n;if(w.ingreso&&w.ingreso>fin)return null;
-  const dias=w.ingreso>ini?Math.min(30,Math.max(1,n-(+w.ingreso.slice(8))+1)):30,basico=r2(num(w.sueldo)*dias/30),af=w.asigFam==='Sí'?r2(RMV*.1):0,base=r2(basico+af);
+  const dias=w.ingreso>ini?Math.min(30,Math.max(1,n-(+w.ingreso.slice(8))+1)):30,basico=r2(num(w.sueldo)*dias/30),af=w.asigFam==='Sí'?r2(rmvDe(m)*.1):0,base=r2(basico+af);
   return cerrar(w,{dias,ext:0,jornal:0,basico,dom:0,buc:0,mov:0,he:0,af,base,prov:r2(base*provPct()),fr:dias/30});
 }
 const lunes=f=>{const [y,m,d]=f.split('-').map(Number);return isoAdd(f,-((new Date(y,m-1,d).getDay()+6)%7))};
@@ -67,11 +67,12 @@ V.personal=()=>{
   <p class="note">El régimen de construcción civil no se aplica a obras de hasta 50 UIT cada una (D. Leg. 727, art. 12). En esas obras usa «Jornal, régimen común» y confírmalo con tu contador.</p></section></main>`;
 };
 V.planilla=()=>{
+  const mesOk=U.rol!=='Gerencia';if(!mesOk)M.plTipo='obra';
   const B=plaBorrador(),T=plaTot(B),ya=S.planillas.some(p=>p.tipo===B.tipo&&(p.proyectoId||'')===B.proyectoId&&p.desde<=B.hasta&&p.hasta>=B.desde),L=S.planillas.slice().sort((a,b)=>String(b.hasta).localeCompare(a.hasta)),obra=M.plTipo==='obra',conProv=suma(L,p=>plaTot(p).prov);
   return band('Planilla y pagos','Se calcula sola con la asistencia y los datos de cada persona.',`<div class="kpis">${kpi('Por pagar',sol0(suma(L.filter(p=>p.estado!=='Pagada'),p=>plaTot(p).neto)),'g')}${kpi('Beneficios acumulados',sol0(conProv))}${kpi('Planillas guardadas',L.length)}</div>`)+
-  `<main>${srvNota()}${tabs('plTipo',[['obra','Obra, por semana'],['mes','Oficina, por mes']])}<section class="card"><div class="row" style="margin-bottom:12px">${obra?`<select data-msel="plP" aria-label="Obra" style="width:auto;max-width:100%">${opt(S.proyectos.map(p=>[p.id,p.codigo+' '+(p.nombre||'')]),B.proyectoId)}</select><button class="s" data-plsem="-7" aria-label="Semana anterior">‹</button><b>${fdate(B.desde)} al ${fdate(B.hasta)}</b><button class="s" data-plsem="7" aria-label="Semana siguiente">›</button>`:`<input type="month" id="plMes" value="${esc(M.plMes)}" style="width:auto" aria-label="Mes">`}<span class="sp"></span><button class="s" id="plaCfg">Parámetros</button></div>
+  `<main>${srvNota()}${mesOk?tabs('plTipo',[['obra','Obra, por semana'],['mes','Oficina, por mes']]):''}<section class="card"><div class="row" style="margin-bottom:12px">${obra?`<select data-msel="plP" aria-label="Obra" style="width:auto;max-width:100%">${opt(S.proyectos.map(p=>[p.id,p.codigo+' '+(p.nombre||'')]),B.proyectoId)}</select><button class="s" data-plsem="-7" aria-label="Semana anterior">‹</button><b>${fdate(B.desde)} al ${fdate(B.hasta)}</b><button class="s" data-plsem="7" aria-label="Semana siguiente">›</button>`:`<input type="month" id="plMes" value="${esc(M.plMes)}" style="width:auto" aria-label="Mes">`}<span class="sp"></span><button class="s" id="plaCfg">Parámetros</button></div>
   ${B.detalle.length?tablaPla(B.detalle)+`<div class="calc" style="max-width:460px;margin:14px 0"><div><span>Pago a las personas</span><b>${sol(T.neto)}</b></div><div><span>Descuentos y aportes que pagas aparte</span><b>${sol(T.desc+T.aportes)}</b></div><div><span>Separar para beneficios</span><b>${sol(T.prov)}</b></div><div class="t"><span>Costo real para la empresa</span><span>${sol(T.costo)}</span></div></div>${ya?'<span class="tag ok">Ya hay una planilla guardada de este periodo</span>':'<button class="p" id="plaOk">Guardar planilla</button>'}`:vacio(obra?'No hay asistencia registrada esta semana en esta obra.':'No hay personas con sueldo mensual.')}
-  <p class="note">${obra?`Construcción civil usa el convenio ${CCIVIL[+B.hasta.slice(0,4)]?B.hasta.slice(0,4):'2027'}: jornal, dominical, BUC, movilidad, ONP o AFP y CONAFOVICER.`:`Beneficios del régimen «${esc(plaPar().reg)}»: ${provTxt()}.`} Es un cálculo de control. La planilla oficial se declara en SUNAT (PLAME); la renta de 5.ª y las liquidaciones las revisa tu contador.</p></section>
+  <p class="note">${obra?`Construcción civil usa el convenio ${CCIVIL[+B.hasta.slice(0,4)]||num(montos()['jop'+B.hasta.slice(0,4)])?B.hasta.slice(0,4):Math.max(...Object.keys(CCIVIL))}: jornal, dominical, BUC, movilidad, ONP o AFP y CONAFOVICER.`:`Beneficios del régimen «${esc(plaPar().reg)}»: ${provTxt()}.`} Es un cálculo de control. La planilla oficial se declara en SUNAT (PLAME); la renta de 5.ª y las liquidaciones las revisa tu contador.</p></section>
   <section class="card sec"><h3>Planillas guardadas</h3>${L.length?`<table class="stack"><thead><tr><th>Periodo</th><th>Tipo</th><th class="r">Personas</th><th class="r">A pagar</th><th class="r">Costo real</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(p=>{const t=plaTot(p);return `<tr><td>${fdate(p.desde)} al ${fdate(p.hasta)}</td><td>${esc(p.tipo)}${p.proyectoId?`<div class="mut">${esc(pryLabel(p.proyectoId))}</div>`:''}</td><td class="r">${(p.detalle||[]).length}</td><td class="r"><b>${sol(t.neto)}</b></td><td class="r">${sol(t.costo)}</td><td>${tagE(p.estado)}</td><td class="r"><button class="s" data-plapdf="${esc(p.id)}">Boletas</button> ${p.estado==='Pagada'?p.aportado?'<span class="tag ok">Aportes pagados</span>':`<button class="s" data-plaaporte="${esc(p.id)}">Pagar aportes</button>`:`<button class="s g" data-plapagar="${esc(p.id)}">Pagar</button> <button class="s x" data-pladel="${esc(p.id)}" aria-label="Eliminar planilla">×</button>`}</td></tr>`}).join('')}</tbody></table>`:vacio('Aún no guardas planillas.')}</section></main>`;
 };
 function boletas(p){
