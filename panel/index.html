@@ -101,6 +101,8 @@ dialog{border:none;border-radius:14px;padding:0;width:min(680px,94vw);background
 dialog::backdrop{background:#0a1226aa}
 dialog form{padding:20px}
 .calc{display:grid;gap:8px}
+button:disabled{opacity:.5;cursor:default}
+.aj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 28px}.ajf .row>select{flex:1 1 220px;min-width:0}.ajf .row>input{flex:0 1 130px}.ajls{display:grid;gap:10px}.ajl>summary,details.card>summary{cursor:pointer;min-height:32px}details.card>.aj{margin-top:14px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips .tag{white-space:normal;padding:5px 11px}.chx{border:0;background:none;padding:2px 6px;min-height:24px;min-width:24px;color:inherit}
 .calc div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:4px 0}
 .calc .t{font-size:22px;font-weight:700;border:0;color:var(--navy)}
 :root[data-theme=dark] .calc .t{color:var(--gold)}
@@ -127,8 +129,8 @@ dialog form{padding:20px}
 <dialog id="dlg"><form id="dlgf" method="dialog"></form></dialog>
 <div id="toast" role="status"></div>
 <script>
-const VIEWS=[['inicio','Inicio'],['mitrabajo','Mi trabajo'],['aprende','Aprende'],['clientes','Clientes'],['cotizar','Cotizar'],['cobros','Por cobrar'],['proyectos','Proyectos'],['tecnico','Especialidades'],['calendario','Calendario y tareas'],['equipo','Entregables'],['archivos','Archivos'],['obra','Presupuesto y avance'],['campo','Campo'],['personal','Personal'],['planilla','Planilla y pagos'],['accesos','Accesos'],['seguridad','Seguridad'],['finanzas','Caja'],['contabilidad','Contabilidad'],['impuestos','Impuestos'],['reportes','Reportes'],['asistente','Asistente IA'],['expediente','Expediente'],['normas','Normas'],['empresa','Mi empresa'],['conexion','Conexión']];
-const GRUPOS=[['Inicio',['inicio','mitrabajo','aprende']],['Comercial',['clientes','cotizar','cobros']],['Proyectos',['proyectos','tecnico','calendario','equipo','archivos']],['Obra',['obra','campo']],['Personas',['personal','planilla','accesos']],['Dinero',['finanzas','contabilidad','impuestos','reportes']],['Empresa',['empresa','seguridad','expediente','normas','asistente','conexion']]];
+const VIEWS=[['inicio','Inicio'],['mitrabajo','Mi trabajo'],['aprende','Aprende'],['clientes','Clientes'],['cotizar','Cotizar'],['cobros','Por cobrar'],['proyectos','Proyectos'],['tecnico','Especialidades'],['calendario','Calendario y tareas'],['equipo','Entregables'],['archivos','Archivos'],['obra','Presupuesto y avance'],['campo','Campo'],['personal','Personal'],['planilla','Planilla y pagos'],['accesos','Accesos'],['ajustes','Ajustes'],['seguridad','Seguridad'],['finanzas','Caja'],['contabilidad','Contabilidad'],['impuestos','Impuestos'],['reportes','Reportes'],['asistente','Asistente IA'],['expediente','Expediente'],['normas','Normas'],['empresa','Mi empresa'],['conexion','Conexión']];
+const GRUPOS=[['Inicio',['inicio','mitrabajo','aprende']],['Comercial',['clientes','cotizar','cobros']],['Proyectos',['proyectos','tecnico','calendario','equipo','archivos']],['Obra',['obra','campo']],['Personas',['personal','planilla','accesos']],['Dinero',['finanzas','contabilidad','impuestos','reportes']],['Empresa',['empresa','ajustes','seguridad','expediente','normas','asistente','conexion']]];
 const COLS=['clientes','cotizaciones','proyectos','movimientos','entregables','pendientes','archivos','cuotas','tareas','comprobantes','ajustes','partidas','valorizaciones','materiales','kardex','proveedores','ordenes','partes','trabajadores','asistencias','planillas','planes','pedidos','adicionales','inspecciones','charlas','observaciones'];
 const COLS_NEW=COLS.slice(7);
 const FASES=['Recopilación de información','Levantamiento del terreno','Necesidades del cliente','Diseño arquitectónico','Desarrollo estructural','Instalaciones eléctricas','Instalaciones sanitarias','Metrados y presupuesto','Compatibilización','Revisión y documentación final'];
@@ -231,25 +233,25 @@ const CAT_ING=['Cobro a cliente','Aporte del dueño','Préstamo recibido','Otro 
 const CAT_EGR=['Costo directo','Costo indirecto','Costo fijo','Costo variable','Sueldos','Impuestos: IGV','Impuestos: renta','Impuestos: retención de 4ta','Aportes de planilla','Beneficios sociales','Pago de préstamo','Retiro del dueño'];
 const SCH={
  clientes:{t:'cliente',f:()=>[
-  ['nombre','Nombre o razón social','text',1],['telefono','Celular','tel'],['distrito','Provincia o distrito','list',0,DIST],
-  ['origen','Cómo nos conoció','select',0,['Página web','Referido','WhatsApp','Facebook','Tarjeta de presentación','Visita a obra','Otro']],
+  ['nombre','Nombre o razón social','text',1],['telefono','Celular','tel'],['distrito','Provincia o distrito','list',0,lst('lugares')],
+  ['origen','Cómo nos conoció','select',0,lst('origen')],
   ['estado','Etapa','select',0,ETAPAS],['montoEst','Monto estimado (S/)','number'],
-  ['proxAccion','Próxima acción','list',0,['Llamar','Enviar cotización','Visitar terreno','Hacer seguimiento','Firmar contrato']],['proxFecha','Fecha de la próxima acción','date'],
+  ['proxAccion','Próxima acción','list',0,lst('acciones')],['proxFecha','Fecha de la próxima acción','date'],
   ['documento','DNI o RUC (para el comprobante)','text'],['notas','Necesidad y notas','area']]},
  proyectos:{t:'proyecto',f:()=>[
   ['codigo','Código','text',1],['nombre','Nombre del proyecto','text',1],['clienteId','Cliente','select',0,cliOpts()],
-  ['servicio','Servicio','select',0,SERV],['ubicacion','Ubicación','list',0,DIST],['area','Área techada (m²)','number'],
+  ['servicio','Servicio','select',0,lst('servicios')],['ubicacion','Ubicación','list',0,lst('lugares')],['area','Área techada (m²)','number'],
   ['presupuesto','Monto contratado con IGV (S/)','number'],['estado','Estado','select',0,['En diseño','En revisión','Entregado','En obra','Pausado']],
   ['inicio','Fecha de inicio','date'],['entrega','Fecha de entrega','date'],['responsable','Responsable','text'],['notas','Notas','area']]},
  movimientos:{t:'movimiento',f:()=>[
   ['fecha','Fecha','date',1],['tipo','Tipo','select',0,U.rol==='Gerencia'?['Egreso']:['Ingreso','Egreso']],['proyectoId','Proyecto','select',0,pryOpts()],
   ['categoria','Categoría','select',0,[...CAT_ING,...CAT_EGR].filter(c=>ve_(U,'movimientos',{tipo:CAT_ING.includes(c)?'Ingreso':'Egreso',categoria:c,proyectoId:'x'}))],
   ['concepto','Concepto','text',1],['monto','Monto (S/)','number',1],['comprobante','Comprobante','select',0,['Sin comprobante','Boleta','Factura','Recibo por honorarios','Otro']],
-  ['medio','Medio de pago','select',0,MEDIOS],...(lee('cuotas')?[['cuotaId','Cuota que paga (si es un cobro)','select',0,cuotaOpts()]]:[])],
+  ['medio','Medio de pago','select',0,lst('medios')],...(lee('cuotas')?[['cuotaId','Cuota que paga (si es un cobro)','select',0,cuotaOpts()]]:[])],
   pre:d=>{if(CAT_ING.includes(d.categoria)!==(d.tipo==='Ingreso'))throw 'La categoría «'+d.categoria+'» no corresponde a un '+d.tipo.toLowerCase();if(d.tipo!=='Ingreso')d.cuotaId=''}},
  entregables:{t:'entregable',f:o=>[
   ['proyectoId','Proyecto','select',0,pryOpts()],['colaborador','Colaborador','list',0,equipoL()],
-  ['especialidad','Especialidad','select',0,['Arquitectura','Estructuras','Eléctricas','Sanitarias','Metrados','Topografía','Impresión','Otro']],
+  ['especialidad','Especialidad','select',0,lst('especialidades')],
   ['descripcion','Entregable (alcance)','text',1],['precio','Precio acordado (S/)','number'],['plazo','Plazo','date'],
   ['estado','Estado','select',0,EST.filter((x,i)=>i<3||esJefe()||x===o.estado)],['url','Enlace del archivo entregado','url'],['notas','Indicaciones','area']],
   pre:d=>{d.trabajadorId=S.trabajadores.find(w=>w.nombre===d.colaborador)?.id||''}},
@@ -265,7 +267,8 @@ function openForm(col,id,preset){
   const h=fields.map(([k,l,t,req,op])=>{
     const v=o[k]??'',idf='f_'+k,rq=req?' required':'',w=t==='area'?' class="w"':'';
     let inp;
-    if(t==='select')inp=`<select id="${idf}">${opt(op,v)}</select>`;
+    if(t==='select'){const mas=op.lista&&esDueno(),L=v!==''&&!op.some(x=>String(Array.isArray(x)?x[0]:x)===String(v))&&!op.some(Array.isArray)?[v,...op]:op;   // un valor que ya no está en la lista se conserva
+      inp=`<select id="${idf}"${mas?` data-otra="${k}"`:''}>${opt(mas?[...L,['__otra','+ Agregar otra…']]:L,v)}</select>${mas?`<input id="fx_${k}" maxlength="60" placeholder="Escribe la nueva opción" aria-label="Nueva opción: ${esc(l)}" style="margin-top:6px" hidden>`:''}`}
     else if(t==='area')inp=`<textarea id="${idf}">${esc(v)}</textarea>`;
     else if(t==='list')inp=`<input id="${idf}" list="dl_${k}" value="${esc(v)}"${rq} autocomplete="off"><datalist id="dl_${k}">${op.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
     else inp=`<input id="${idf}" type="${t}" ${t==='number'?'step="0.01" min="0" inputmode="decimal"':''} value="${esc(v)}"${rq}>`;
@@ -277,8 +280,13 @@ function openForm(col,id,preset){
   $('dCan').onclick=()=>closeDlg();
   if($('dDel'))$('dDel').onclick=e=>{const b=e.target;if(b.dataset.c){del(col,id);closeDlg();toast('Eliminado')}else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez'}};
   $('dlgf').onsubmit=async e=>{e.preventDefault();
-    const d={...o};delete d.id;
-    for(const [k,,t] of fields){const v=$('f_'+k).value;d[k]=t==='number'?num(v):v.trim()}
+    const d={...o},nuevas=[];delete d.id;
+    for(const [k,l,t,,op] of fields){let v=$('f_'+k).value;
+      if(v==='__otra'){v=limpio($('fx_'+k).value);if(!v){toast('Escribe la nueva opción en «'+l+'»');return}v=op.find(x=>llano(x)===llano(v))||v}
+      d[k]=t==='number'?num(v):v.trim();
+      if(op?.lista&&esDueno()&&d[k]&&!op.includes(d[k])&&d[k]!==o[k]&&($('fx_'+k)||!parecida(op.lista,d[k])))nuevas.push([op.lista,limpio(d[k])])}
+    const imp=nuevas.find(x=>x[0]==='cargos'&&cargoInfo(x[1]).imp);
+    if(imp&&$('dOk').dataset.imp!==imp[1]){$('dOk').dataset.imp=imp[1];$('dOk').textContent='Entiendo, guardar';$('dImp')?.remove();$('dOk').parentElement.insertAdjacentHTML('beforebegin','<div class="alert" id="dImp" style="margin-top:14px">'+esc(cargoAviso(imp[1]))+'</div>');$('dImp').scrollIntoView({block:'nearest'});return}
     if(sc.pre)try{sc.pre(d,id?byId(col,id):null,id)}catch(m){toast(typeof m==='string'?m:'Revisa los datos');return}
     if(col==='proyectos'&&!d.fases)d.fases=FASES.map(()=>false);
     if(!id)d.creado=new Date().toISOString();
@@ -286,7 +294,8 @@ function openForm(col,id,preset){
     const paga=col==='entregables'&&d.estado==='Pagado'&&prev?.estado!=='Pagado'&&num(d.precio);
     try{const nid=id||preset?.id||genId(),junto=[...(paga?[movPago(d)]:[]),...(sc.junto?sc.junto(nid,d,prev):[])];
       if(junto.length)await saveMany([{col,id:nid,data:d},...junto]);else await save(col,nid,d);
-      closeDlg();toast('Guardado');
+      closeDlg();toast(nuevas.length?'Guardado. Agregué «'+nuevas.map(x=>x[1]).join('», «')+'» a tus listas':'Guardado');
+      if(nuevas.length)await agregaA(nuevas);
       if(sc.post)await sc.post(nid,d,prev);
     }catch(e){if(e?.error==='tope'){closeDlg();load(true)}}
   };
@@ -376,7 +385,7 @@ V.cotizar=()=>{
   `<main><div class="g2"><section class="card"><h3>Datos de la cotización</h3>
   <div class="row" style="margin-bottom:12px" role="radiogroup" aria-label="Método de precio"><button class="s ${cot.modo==='costo'?'p':''}" data-modo="costo">Por costo y margen</button><button class="s ${cot.modo==='m2'?'p':''}" data-modo="m2">Por m² (paquete)</button></div>
   <div class="f"><div><label for="c_clienteId">Cliente</label><select id="c_clienteId" data-c="clienteId">${opt(cliOpts(),cot.clienteId)}</select></div>
-  <div><label for="c_servicio">Servicio</label><select id="c_servicio" data-c="servicio">${opt(SERV,cot.servicio)}</select></div>
+  <div><label for="c_servicio">Servicio</label><select id="c_servicio" data-c="servicio">${opt([...new Set([...lst('servicios'),cot.servicio])],cot.servicio)}</select></div>
   ${fi('proyecto','Nombre del proyecto','text','placeholder="Vivienda unifamiliar 2 pisos"')}${fi('ubicacion','Ubicación','text')}
   ${fi('area','Área techada (m²)')}${cot.modo==='costo'?fi('externos','Colaboradores y servicios externos (S/)')+fi('horas','Horas de Frank')+fi('gastos','Gastos asignados (S/)'):''}</div>
   <details style="margin-top:16px"><summary class="mut" style="cursor:pointer;min-height:32px">Parámetros de precio</summary><div class="f" style="margin-top:10px">
@@ -705,7 +714,7 @@ function aiPrompt(){
 <script src="contabilidad.js?v=3.2"></script>
 <script src="impuestos.js?v=3.2"></script>
 <script src="obra.js?v=3.2"></script>
-<script src="acceso.js?v=3.2"></script>
+<script src="ajustes.js?v=3.2"></script><script src="acceso.js?v=3.2"></script>
 <script src="personal.js?v=3.2"></script>
 <script src="campo.js?v=3.2"></script>
 <script src="aprende.js?v=3.2"></script>

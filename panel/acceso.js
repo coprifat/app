@@ -13,10 +13,10 @@ const PERMISOS = {
     lee: ['clientes','proyectos','movimientos','entregables','archivos','cuotas','tareas','comprobantes','ajustes','valorizaciones','proveedores','ordenes','trabajadores','asistencias','planillas'],
     escribe: ['movimientos','comprobantes','ajustes','planillas','proveedores','archivos','tareas']},
   'Especialista': {
-    lee: ['proyectos','entregables','archivos','tareas','observaciones','partidas'],
+    lee: ['proyectos','entregables','archivos','tareas','observaciones','partidas','ajustes'],
     escribe: ['entregables','archivos','tareas','observaciones']},
   'Obra': {
-    lee: ['proyectos','partidas','archivos','tareas','materiales','kardex','partes','trabajadores','asistencias','planes','pedidos','inspecciones','charlas','observaciones'],
+    lee: ['proyectos','partidas','archivos','tareas','materiales','kardex','partes','trabajadores','asistencias','planes','pedidos','inspecciones','charlas','observaciones','ajustes'],
     escribe: ['tareas','kardex','partes','asistencias','planes','pedidos','inspecciones','charlas','observaciones']},
   'Trabajador': {lee: ['proyectos','tareas','asistencias'], escribe: ['tareas']}
 };
@@ -42,8 +42,9 @@ function ve_(u, col, r) {
     if (col === 'movimientos') return r.tipo === 'Egreso' && (MOV_OBRA.indexOf(r.categoria) >= 0 || (MOV_PLA.indexOf(r.categoria) >= 0 && !!r.proyectoId));
     if (col === 'comprobantes') return r.libro === 'Compra';
     if (col === 'planillas') return !!r.proyectoId;
-    if (col === 'ajustes') return r.id === 'planilla';
+    if (col === 'ajustes') return ['planilla','montos','listas'].indexOf(r.id) >= 0;
   }
+  if ((u.rol === 'Especialista' || u.rol === 'Obra') && col === 'ajustes') return r.id === 'listas';
   if (u.rol === 'Especialista' && col === 'entregables') return (!!u.trabajadorId && r.trabajadorId === u.trabajadorId) || r.colaborador === u.nombre;
   if ((u.rol === 'Especialista' || u.rol === 'Trabajador') && col === 'tareas') return r.responsable === u.nombre;
   if (u.rol === 'Trabajador' && col === 'asistencias') return !!(r.detalle && r.detalle[u.trabajadorId]);
@@ -107,7 +108,7 @@ const yo=()=>esDueno()?'Frank':U.nombre;
 const veVista=v=>esDueno()||(VISTAS[U.rol]||[]).includes(v);
 const lee=c=>esDueno()||PERMISOS[U.rol].lee.includes(c);
 const escribe=c=>esDueno()||PERMISOS[U.rol].escribe.includes(c);
-const NO_BORRA={'Gerencia':['movimientos','comprobantes','planillas'],'Administración':['movimientos','pedidos','adicionales','entregables','proyectos','planillas'],'Contabilidad':['movimientos','pedidos','adicionales','entregables','proyectos','planillas']};
+const NO_BORRA={'Gerencia':['movimientos','comprobantes','planillas'],'Administración':['movimientos','pedidos','adicionales','entregables','proyectos','planillas'],'Contabilidad':['ajustes','movimientos','pedidos','adicionales','entregables','proyectos','planillas']};
 const puedeBorrar=c=>esDueno()||!!NO_BORRA[U.rol]&&escribe(c)&&!NO_BORRA[U.rol].includes(c);
 const movNuevo=()=>U.rol==='Gerencia'?{fecha:hoy(),tipo:'Egreso',categoria:'Costo directo'}:{fecha:hoy(),tipo:'Ingreso',categoria:'Cobro a cliente'};
 const puedeCrear=c=>escribe(c)&&!(SOLO[U.rol]||{})[c];
@@ -161,13 +162,20 @@ const ROL_TXT={'Dueño':'Tú. Ves y decides todo.','Gerencia':'Dirige la obra y 
 let acc=null,his=null,nuevaClave=null;
 const accForm={nombre:'',rol:'Obra',trabajadorId:''};
 async function accLoad(){acc=[];try{acc=(await call({action:'accesos'})).filas}catch(e){acc=[];if(e?.error!=='practica')toast('No se pudo leer los accesos')}render()}
+/** De menos a más: sirve para avisar cuando un rol ve más de lo que pide el cargo. */
+const NIVEL={'Trabajador':0,'Obra':1,'Especialista':1,'Gerencia':2,'Contabilidad':3,'Administración':3};
+function accConsejo(){
+  const w=byId('trabajadores',accForm.trabajadorId);if(!w)return '';
+  const i=cargoInfo(w.cargo),r=accForm.rol,mas=NIVEL[r]>NIVEL[i.rol],pide=NIVEL[r]>=2;
+  return `<div class="${mas||accForm.ok?'alert b':'alert'}">${r===i.rol?`Es lo que recomiendo para «${esc(w.cargo||'sin cargo')}».`:`Para «${esc(w.cargo||'sin cargo')}» recomiendo el rol <b>${i.rol}</b>. ${esc(i.txt)}`}${mas?` Con <b>${r}</b> vería o haría más de lo que necesita.`:''}${pide&&r===i.rol?' '+esc(i.txt):''}${!i.imp&&i.rol==='Trabajador'&&r===i.rol?' '+esc(i.txt):''}</div>`;
+}
 V.accesos=()=>{
   const old=srvVer&&parseFloat(srvVer)<3.2;if(!LOCAL&&!old&&acc===null&&!real)setTimeout(accLoad);
   const L=LOCAL?S.trabajadores.filter(w=>w.rolPrueba).map(w=>({nombre:w.nombre,rol:w.rolPrueba,activo:'Sí'})):acc||[];
   return band('Accesos','Cada persona entra con su propia clave y ve solo lo que necesita.')+`<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta pegar el Code 3.2</h3><p>Los accesos por persona necesitan el servidor 3.2. Ahora tienes el ${esc(srvVer)}. Mientras tanto no compartas tu clave: es la de Gerencia y lo ve todo.</p></section>`:''}
   ${nuevaClave?`<section class="card" style="margin-bottom:16px;border-color:var(--gold)"><h3>Clave de ${esc(nuevaClave.n)}</h3><p style="font-size:24px;font-weight:700;letter-spacing:1px">${esc(nuevaClave.c)}</p><p class="mut">Cópiala ahora: no se vuelve a mostrar. Entrégasela solo a esa persona, junto con el enlace del panel.</p><div class="row"><button class="p" id="accCopy">Copiar clave y enlace</button><button id="accOk">Ya la guardé</button></div></section>`:''}
   <div class="g2"><section class="card"><h3>Dar acceso a una persona</h3><div class="f"><div class="w"><label for="acT">Persona</label><select id="acT" data-acc="trabajadorId">${opt([['','Elige del personal'],...S.trabajadores.filter(w=>w.estado!=='Cesado').map(w=>[w.id,w.nombre+' · '+(w.cargo||'')])],accForm.trabajadorId)}</select></div>
-  <div class="w"><label for="acR">Rol</label><select id="acR" data-acc="rol">${opt(esDueno()?ROLES.slice(LOCAL||parseFloat(srvVer)>=3.2?1:2):ROLES.slice(4),accForm.rol)}</select></div></div><p class="mut">${ROL_TXT[accForm.rol]}</p><button class="p" id="accNew"${LOCAL||old||!accForm.trabajadorId?' disabled':''}>Crear clave</button>${!LOCAL&&!old&&parseFloat(srvVer)<3.2?'<p class="note">Para agregar otro gerente pega el Code 3.2.</p>':''}${LOCAL?'<p class="note">En la práctica no se crean claves reales. Usa «Ver como» para conocer cada rol.</p>':''}</section>
+  <div class="w"><label for="acR">Rol</label><select id="acR" data-acc="rol">${opt(esDueno()?ROLES.slice(LOCAL||parseFloat(srvVer)>=3.2?1:2):ROLES.slice(4),accForm.rol)}</select></div></div><p class="mut">${ROL_TXT[accForm.rol]}</p>${accConsejo()}<button class="p" id="accNew"${LOCAL||old||!accForm.trabajadorId?' disabled':''}>${accForm.ok?'Entiendo, crear clave':'Crear clave'}</button>${!LOCAL&&!old&&parseFloat(srvVer)<3.2?'<p class="note">Para agregar otro gerente pega el Code 3.2.</p>':''}${LOCAL?'<p class="note">En la práctica no se crean claves reales. Usa «Ver como» para conocer cada rol.</p>':''}</section>
   ${!esDueno()?'':`<section class="card"><h3>Ver como otro rol</h3><p class="mut" style="margin-top:0">Mira la app como la ve otra persona. Es solo para mirar: no se guarda nada.</p>${ROLES.slice(1).map(r=>{const ws=S.trabajadores.filter(w=>w.rolPrueba===r||L.some(a=>a.trabajadorId===w.id&&a.rol===r));return `<div class="chk"><span class="sp"><b>${r}</b><div class="mut">${ROL_TXT[r]}</div></span><button class="s" data-vercomo="${r}" data-tid="${esc(ws[0]?.id||'')}">Ver</button></div>`}).join('')}</section>`}</div>
   <section class="card sec"><h3>Personas con acceso</h3>${L.length?L.map(a=>`<div class="chk"><span class="sp"><b>${esc(a.nombre)}</b> <span class="tag">${esc(a.rol)}</span> ${a.activo==='Sí'?'':'<span class="tag b">Sin acceso</span>'}</span>${LOCAL||!esDueno()&&!ROLES.slice(4).includes(a.rol)?'':`<button class="s ${a.activo==='Sí'?'x':''}" data-accest="${esc(a.id)}" data-val="${a.activo==='Sí'?'No':'Sí'}">${a.activo==='Sí'?'Quitar acceso':'Devolver acceso'}</button>`}</div>`).join(''):vacio('Solo tú tienes acceso, con tu clave principal.')}</section>
   ${LOCAL||old||!esDueno()?'':`<section class="card sec"><div class="row"><h3 style="margin:0">Historial de cambios</h3><span class="sp"></span><button class="s" id="hisLoad">${his?'Actualizar':'Ver historial'}</button></div>${his?`<table class="stack"><thead><tr><th>Fecha</th><th>Quién</th><th>Qué hizo</th><th>Dónde</th><th>Antes</th><th>Después</th></tr></thead><tbody>${his.map(h=>`<tr><td>${esc(new Date(h[0]).toLocaleString('es-PE'))}</td><td>${esc(h[1])}</td><td>${esc(h[3])}</td><td>${esc(h[4])}</td><td class="mut" style="overflow-wrap:anywhere">${esc(String(h[6]||'').slice(0,300))}</td><td style="overflow-wrap:anywhere">${esc(String(h[7]||'').slice(0,300))}</td></tr>`).join('')}</tbody></table>`:''}</section>`}</main>`;
@@ -177,7 +185,7 @@ document.addEventListener('click',async e=>{
   if(d.vercomo){verComo(d.vercomo,d.tid);return}
   if(b.id==='salirVer'){verComo(null);location.hash='accesos';return}
   if(d.entregar){const x=byId('entregables',d.entregar),u=prompt2(b,'Pega el enlace del archivo (opcional)');if(u===null)return;b.disabled=true;await patch('entregables',d.entregar,{estado:'En revisión',...(u?{url:u}:{})}).then(()=>toast('Entregado: «'+x.descripcion+'» pasó a revisión')).catch(()=>{});return}
-  if(b.id==='accNew'){const w=byId('trabajadores',accForm.trabajadorId);b.disabled=true;try{const j=await call({action:'accesocrear',nombre:w.nombre,rol:accForm.rol,trabajadorId:w.id});nuevaClave={n:w.nombre,c:j.clave};accForm.trabajadorId='';await accLoad();scrollTo(0,0)}catch(e){toast(errTxt(e));b.disabled=false}return}
+  if(b.id==='accNew'){const w=byId('trabajadores',accForm.trabajadorId);if((NIVEL[accForm.rol]>=2||NIVEL[accForm.rol]>NIVEL[cargoInfo(w.cargo).rol])&&!accForm.ok){accForm.ok=1;render();return}accForm.ok=0;b.disabled=true;try{const j=await call({action:'accesocrear',nombre:w.nombre,rol:accForm.rol,trabajadorId:w.id});nuevaClave={n:w.nombre,c:j.clave};accForm.trabajadorId='';await accLoad();scrollTo(0,0)}catch(e){toast(errTxt(e));b.disabled=false}return}
   if(b.id==='accCopy'){copy('Panel COPRIFAT: '+location.origin+location.pathname+'\nTu clave: '+nuevaClave.c);return}
   if(b.id==='accOk'){nuevaClave=null;render();return}
   if(d.accest){b.disabled=true;try{await call({action:'accesoestado',id:d.accest,activo:d.val});await accLoad()}catch(e){toast(errTxt(e))}return}
@@ -186,7 +194,7 @@ document.addEventListener('click',async e=>{
 });
 /** Primer toque: muestra una casilla junto al botón; segundo toque: devuelve lo escrito. */
 function prompt2(b,ph){const i=b.previousElementSibling;if(i?.matches('input[data-p2]'))return i.value.trim();const n=document.createElement('input');n.dataset.p2=1;n.placeholder=ph;n.setAttribute('aria-label',ph);n.style.cssText='flex:1 1 160px;min-height:36px';b.before(n);b.textContent='Confirmar entrega';n.focus();return null}
-document.addEventListener('change',e=>{const k=e.target.dataset.acc;if(k){accForm[k]=e.target.value;render()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.acc;if(k){accForm[k]=e.target.value;accForm.ok=0;if(k==='trabajadorId'){const w=byId('trabajadores',e.target.value),r=w&&cargoInfo(w.cargo).rol;if(r)accForm.rol=esDueno()||ROLES.slice(4).includes(r)?r:'Trabajador'}render()}});
 
 /* ---------- vistas sin ganancias, para quien no es el dueño ---------- */
 function inicioEquipo(){
@@ -205,9 +213,9 @@ const nuevaClaveSegura=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.g
 V.seguridad=()=>{
   const old=!LOCAL&&parseFloat(srvVer||0)<3.2,no=LOCAL||old?' disabled':'';
   return band('Seguridad','Tus protecciones como dueño. Nadie más ve esta página.')+`<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta pegar el Code 3.2</h3><p>Estas protecciones funcionan en tu servidor. Ahora tienes el ${esc(srvVer||'anterior')}: todavía no están activas.</p></section>`:''}${LOCAL?'<div class="alert">En la práctica solo puedes mirar esta página.</div>':''}
-  <div class="g2"><section class="card"><h3>Topes de dinero</h3><p class="mut" style="margin-top:0">Lo que otra persona registre desde estos montos queda en espera hasta que tú lo autorices en Mi trabajo.</p><div class="f"><div><label for="sgT">Por pago o compra (S/)</label><input id="sgT" type="number" min="1" value="${esc(SEG.tope)}"></div><div><label for="sgS">Acumulado por persona en 7 días (S/)</label><input id="sgS" type="number" min="1" value="${esc(SEG.semana)}"></div><div class="w"><label for="sgC">Correo para avisos</label><input id="sgC" type="email" value="${esc(SEG.correo||'')}" placeholder="Un correo que solo tú abras"><p class="note">Vacío: llegan al correo dueño de la hoja.</p></div></div><div class="row" style="margin-top:12px"><button class="p" id="sgOk"${no}>Guardar</button></div></section>
+  <div class="g2"><section class="card"><h3>Topes y avisos</h3><p>Lo que pase de <b>${sol0(SEG.tope)}</b> por pago, o de <b>${sol0(SEG.semana)}</b> por persona en 7 días, espera tu autorización en Mi trabajo.</p><button data-go="ajustes">Cambiar los topes</button><div style="margin-top:14px"><label for="sgC">Correo para avisos</label><input id="sgC" type="email" value="${esc(SEG.correo||'')}" placeholder="Un correo que solo tú abras"><p class="note">Vacío: llegan al correo dueño de la hoja.</p></div><div class="row" style="margin-top:12px"><button class="p" id="sgOk"${no}>Guardar correo</button></div></section>
   <section class="card"><h3>Tu clave principal</h3><p class="mut" style="margin-top:0">${SEG.claveProtegida?'Está cifrada: no se ve en la hoja.':'Hoy se puede leer en la hoja Config. Al cambiarla queda cifrada y deja de verse.'}</p><label for="sgK">Clave nueva</label><input id="sgK" autocomplete="off" value="${esc(claveN)}" placeholder="12 caracteres o más, con letras y números"><div class="row" style="margin-top:12px"><button id="sgGen">Crear una segura</button><button class="p" id="sgKok"${no}>Cambiar mi clave</button></div><p class="note">Anótala antes en un lugar seguro. Tus otros dispositivos te la pedirán. Si la olvidas, se crea otra desde Apps Script con la función «restablecerClave».</p></section>
-  <section class="card"><h3>Copia de seguridad</h3><p>${SEG.copia?'Última copia: <b>'+fdate(SEG.copia)+'</b>.':'Todavía no hay copias.'} Se hace una al día, la primera vez que alguien abre la app, y se guardan 30 días en tu Drive.</p>${SEG.copiaError?`<div class="alert b">La última copia falló: ${esc(SEG.copiaError)}</div>`:''}<button id="sgCop"${no}>Hacer una copia ahora</button></section>
+  <section class="card"><h3>Copia de seguridad</h3><p>${SEG.copia?'Última copia: <b>'+fdate(SEG.copia)+'</b>.':'Todavía no hay copias.'} Se hace una al día, la primera vez que alguien abre la app, y se guardan ${esc(SEG.copias||30)} días en tu Drive.</p>${SEG.copiaError?`<div class="alert b">La última copia falló: ${esc(SEG.copiaError)}</div>`:''}<button id="sgCop"${no}>Hacer una copia ahora</button></section>
   <section class="card"><h3>Lo que debes cuidar tú</h3><ul style="margin:0;padding-inline-start:20px"><li>La cuenta de Google dueña de la hoja debe ser solo tuya. Quien entra a ella puede saltarse todo lo demás.</li><li>Cambia la contraseña de esa cuenta, activa la verificación en dos pasos y cierra las sesiones que no reconozcas.</li><li>No compartas la hoja de cálculo. El equipo entra solo por la app.</li><li>Si el equipo usa hoy ese correo, crea otro para ellos.</li></ul></section></div>
   <section class="card sec"><div class="row"><h3 style="margin:0">Papelera</h3><span class="sp"></span><button class="s" id="papLoad"${no}>${pap?'Actualizar':'Ver papelera'}</button></div>${pap?pap.map(x=>`<div class="chk"><span class="sp"><b>${esc(x.nombre||x.apartado)}</b><div class="mut">${esc(x.apartado)} · lo eliminó ${esc(x.quien)} · ${esc(new Date(x.fecha).toLocaleString('es-PE'))}</div></span><button class="s g" data-pap="restaurar" data-id="${esc(x.id)}">Restaurar</button><button class="s x" data-pap="vaciar" data-id="${esc(x.id)}">Borrar para siempre</button></div>`).join('')||vacio('La papelera está vacía.'):'<p class="mut">Todo lo que alguien elimina llega aquí. Solo tú puedes restaurarlo o borrarlo para siempre.</p>'}</section>
   <p class="mut">El historial con el valor anterior y el nuevo está en <a href="#accesos">Personas › Accesos</a>.</p></main>`;
@@ -216,7 +224,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='sgGen'){claveN=nuevaClaveSegura();render();return}
   const hz=async(f)=>{b.disabled=true;try{await f()}catch(x){toast(x?.error==='datos'?'Revisa los datos':errTxt(x));b.disabled=false}};
-  if(b.id==='sgOk')return hz(async()=>{SEG=(await call({action:'seguridad',data:{tope:num($('sgT').value),semana:num($('sgS').value),correo:$('sgC').value.trim()}})).seguridad;render();toast('Guardado')});
+  if(b.id==='sgOk')return hz(async()=>{SEG=(await call({action:'seguridad',data:{correo:$('sgC').value.trim()}})).seguridad;render();toast('Guardado')});
   if(b.id==='sgCop')return hz(async()=>{SEG=(await call({action:'copiar'})).seguridad;render();toast(SEG.copiaError?'No se pudo hacer la copia':'Copia lista en tu Drive')});
   if(b.id==='sgKok'){const n=$('sgK').value.trim().toUpperCase();claveN=n;if(n.length<12||!/[A-ZÑ]/.test(n)||!/\d/.test(n)){toast(errTxt({error:'corta'}));return}if(!d.c){b.dataset.c=1;b.textContent='¿Ya la anotaste? Toca otra vez';return}
     return hz(async()=>{await call({action:'cambiarclave',nueva:n});API.clave=n;ls.set('cop_clave',n);claveN='';SEG.claveProtegida=true;render();toast('Clave cambiada. Este dispositivo ya usa la nueva')})}

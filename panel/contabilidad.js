@@ -24,7 +24,7 @@ SCH.comprobantes={t:o=>o.libro==='Venta'?'comprobante de venta':'comprobante de 
   ['afecto','IGV','select',0,['Incluye IGV','Sin IGV (exonerado o inafecto)']],
   ...(V_?[]:[['cuenta','Qué compraste','select',0,CTA_COMPRA],['suspension','¿Tiene suspensión de 4ta? (solo honorarios)','select',0,['No','Sí']]]),
   ['detPct','Detracción (solo facturas de más de S/ 700)','select',0,DETR],
-  ...(saldo?[['movId',V_?'Cobro':'Pago','select',0,[['',V_?'Todavía no lo cobro':'Todavía no lo pago'],['nuevo',V_?'Cobrado hoy: regístralo en Caja':'Pagado hoy: regístralo en Caja'],...movLibres(o.libro,o.id).map(x=>[x.id,'Ya está en Caja: '+fdate(x.fecha)+' '+sol0(x.monto)+' '+String(x.concepto||'').slice(0,40)])]],['medioPago','Medio de pago (si se paga hoy)','select',0,MEDIOS]]:[])]},
+  ...(saldo?[['movId',V_?'Cobro':'Pago','select',0,[['',V_?'Todavía no lo cobro':'Todavía no lo pago'],['nuevo',V_?'Cobrado hoy: regístralo en Caja':'Pagado hoy: regístralo en Caja'],...movLibres(o.libro,o.id).map(x=>[x.id,'Ya está en Caja: '+fdate(x.fecha)+' '+sol0(x.monto)+' '+String(x.concepto||'').slice(0,40)])]],['medioPago','Medio de pago (si se paga hoy)','select',0,lst('medios')]]:[])]},
  pre:(d,prev,id)=>{
   if(!num(d.total))throw 'Escribe el importe total';
   d.ruc=String(d.ruc||'').replace(/\D/g,'');d.serie=String(d.serie||'').toUpperCase();
