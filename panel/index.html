@@ -191,7 +191,7 @@ async function load(silent){
 }
 async function save(col,id,data){
   if(!LOCAL&&!API.url){toast('Primero conecta tu hoja en Conexión');throw new Error('nodb')}
-  if(COLS_NEW.includes(col)&&srvOld()){toast('Falta pegar el Code 3.0 para guardar aquí');throw new Error('srv')}
+  if(COLS_NEW.includes(col)&&srvOld()){toast('Falta pegar el Code 3.1 para guardar aquí');throw new Error('srv')}
   data.actualizado=new Date().toISOString();
   const nid=id||genId(),row={...data,id:nid},i=S[col].findIndex(x=>x.id===nid);
   const prev=i>=0?S[col][i]:null;
@@ -200,11 +200,11 @@ async function save(col,id,data){
   try{await call({action:'save',col,id:nid,data})}catch(e){if(prev)S[col][i]=prev;else S[col]=S[col].filter(x=>x.id!==nid);render();toast(errTxt(e));throw e}
   return nid;
 }
-const errTxt=e=>({clave:'Clave incorrecta',permiso:'Tu rol no puede cambiar esto',aprobacion:'Esto necesita la aprobación de Gerencia',prueba:'Estás mirando como otro rol: aquí no se guarda nada'})[e?.error]||'No se pudo guardar: revisa tu internet';
+const errTxt=e=>({clave:'Clave incorrecta',permiso:'Tu rol no puede cambiar esto',principal:'Solo el dueño, con la clave principal, puede hacer esto',aprobacion:'Esto necesita la aprobación de Gerencia',prueba:'Estás mirando como otro rol: aquí no se guarda nada'})[e?.error]||'No se pudo guardar: revisa tu internet';
 const srvOld=()=>!!srvVer&&parseFloat(srvVer)<2;
 /** Guarda varios registros de una sola vez: [{col,id?,data}]. Devuelve los ids. */
 async function saveMany(items){
-  if(srvOld()){toast('Falta pegar el Code 3.0 para guardar aquí');throw new Error('srv')}
+  if(srvOld()){toast('Falta pegar el Code 3.1 para guardar aquí');throw new Error('srv')}
   const now=new Date().toISOString(),prev={};
   const list=items.map(x=>({col:x.col,id:x.id||genId(),data:{creado:now,...x.data,actualizado:now}}));
   for(const x of list){delete x.data.id;prev[x.col]??=S[x.col].slice();const row={...x.data,id:x.id},i=S[x.col].findIndex(y=>y.id===x.id);if(i>=0)S[x.col][i]=row;else S[x.col].push(row)}
@@ -454,7 +454,7 @@ V.archivos=()=>{
   `<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para subir archivos</h3><p>Tu servidor (Code.gs) es la versión ${esc(srvVer)}. Para guardar archivos en Drive necesita la versión 1.3:</p><ol><li>Abre tu hoja <b>COPRIFAT – Base de datos</b> → <b>Extensiones → Apps Script</b>.</li><li>Borra todo, pega el <b>Code.gs nuevo</b> y guarda (💾).</li><li>Elige la función <b>instalar</b> y presiona <b>▶ Ejecutar</b>. Acepta el permiso nuevo de Google Drive.</li><li><b>Implementar → Administrar implementaciones → ✏️ → Versión: Nueva versión → Implementar</b>. La URL no cambia.</li></ol><p class="mut">Mientras tanto puedes registrar archivos por enlace.</p></section>`:''}
   <section class="card" style="margin-bottom:16px"><h3>Carpeta conectada</h3>
   ${DRV.url?`<p style="margin-top:0">Carpeta conectada: <a href="${esc(DRV.url)}" target="_blank" rel="noopener"><b>${esc(DRV.nombre||'tu carpeta de Drive')}</b></a>. Dentro hay dos carpetas: <b>00_GENERAL</b>, con lo que ya tenías (pásalo ahí desde tu laptop), y <b>01_ORDENADO</b>, donde la app guarda lo nuevo por tipo y proyecto. Si esa carpeta está sincronizada con tu laptop (Google Drive para escritorio), lo que subas aquí aparece en la laptop, y lo que pongas en la laptop lo traes con <b>Traer archivos nuevos</b>.</p>`:`<p style="margin-top:0">Aún no hay carpeta. Pega el enlace de la carpeta de Drive que ya usas (la que sincronizas con tu laptop). Si no pegas ninguna, se crea una carpeta <b>COPRIFAT</b> en tu Drive al subir el primer archivo.</p>`}
-  <div class="row"><input id="aCarp" data-a="carpeta" type="url" value="${esc(arch.carpeta)}" placeholder="https://drive.google.com/drive/folders/…" style="flex:1;min-width:220px" aria-label="Enlace de la carpeta de Drive"><button class="s" id="aCarpSave"${old?' disabled':''}>${DRV.url?'Cambiar carpeta':'Usar esta carpeta'}</button><button class="p" id="aScan"${arch.busy||old?' disabled':''}>Traer archivos nuevos</button></div></section>
+  <div class="row"><input id="aCarp" data-a="carpeta" type="url" value="${esc(arch.carpeta)}" placeholder="https://drive.google.com/drive/folders/…" style="flex:1;min-width:220px" aria-label="Enlace de la carpeta de Drive"><button class="s" id="aCarpSave"${old||!esPrincipal()?' disabled':''}>${DRV.url?'Cambiar carpeta':'Usar esta carpeta'}</button><button class="p" id="aScan"${arch.busy||old?' disabled':''}>Traer archivos nuevos</button></div></section>
   <div class="g2"><section class="card"><h3>${o?'Subir versión mejorada de «'+esc(o.nombre)+'»':'Subir archivo'}</h3>
   <div class="f"><div><label for="aCat">Tipo</label><select id="aCat" data-a="categoria">${opt(ACAT,arch.categoria)}</select></div>
   <div><label for="aEst">Estado</label><select id="aEst" data-a="estado">${opt(AEST,arch.estado)}</select></div>
@@ -694,15 +694,15 @@ function aiPrompt(){
   return `Eres el asistente de gestión de COPRIFAT (Constructora Privada Familia Turpo), una empresa naciente de diseño de viviendas e ingeniería en Puno, Perú, dirigida por Frank, que quiere especializarse en estructuras. Trabaja con colaboradores por entregable y busca crecer hasta ser constructora. Responde en español, claro y breve. Usa montos en soles (S/). Basa todo en los DATOS; si algo no está en los datos, dilo y no lo inventes. Los planos con firma requieren un profesional colegiado.\n\nDATOS (JSON):\n${JSON.stringify(ctx)}\n\nPREGUNTA:\n${q}`;
 }
 </script>
-<script src="comercial.js?v=3.0.1"></script>
-<script src="contabilidad.js?v=3.0.1"></script>
-<script src="impuestos.js?v=3.0.1"></script>
-<script src="obra.js?v=3.0.1"></script>
-<script src="acceso.js?v=3.0.1"></script>
-<script src="personal.js?v=3.0.1"></script>
-<script src="campo.js?v=3.0.1"></script>
-<script src="aprende.js?v=3.0.1"></script>
-<script src="demo.js?v=3.0.1"></script>
+<script src="comercial.js?v=3.1"></script>
+<script src="contabilidad.js?v=3.1"></script>
+<script src="impuestos.js?v=3.1"></script>
+<script src="obra.js?v=3.1"></script>
+<script src="acceso.js?v=3.1"></script>
+<script src="personal.js?v=3.1"></script>
+<script src="campo.js?v=3.1"></script>
+<script src="aprende.js?v=3.1"></script>
+<script src="demo.js?v=3.1"></script>
 <script>
 /* ---------- arranque ---------- */
 try{const c=JSON.parse(ls.get('cop_cache')||'null');if(c){for(const k of COLS)S[k]=c.data[k]||[];S.cfg={...DEF,...c.cfg};if(c.usuario)U=c.usuario}}catch(_){}

@@ -73,7 +73,10 @@ const VISTAS={
  'Especialista':['mitrabajo','tecnico','calendario','archivos','normas','conexion'],
  'Obra':['mitrabajo','campo','tecnico','calendario','archivos','conexion'],
  'Trabajador':['mitrabajo','conexion']};
-const veVista=v=>U.rol==='Gerencia'||(VISTAS[U.rol]||[]).includes(v);
+/** El dueño, con la clave de la hoja Config. Puede haber otros gerentes con su propia clave. */
+const esPrincipal=()=>!real&&(LOCAL||['config','gerencia'].includes(U.id));
+const yo=()=>esPrincipal()?'Frank':U.nombre;
+const veVista=v=>U.rol==='Gerencia'?v!=='empresa'||esPrincipal():(VISTAS[U.rol]||[]).includes(v);
 const lee=c=>U.rol==='Gerencia'||PERMISOS[U.rol].lee.includes(c);
 const escribe=c=>U.rol==='Gerencia'||PERMISOS[U.rol].escribe.includes(c);
 const esJefe=()=>U.rol==='Gerencia';
@@ -102,7 +105,7 @@ function verComo(rol,tid){
 }
 
 /* ---------- mi trabajo ---------- */
-const misNombres=()=>esJefe()?['Frank','Gerencia',(pairs(DAT.equipo)[0]||[''])[0]]:[U.nombre];
+const misNombres=()=>esPrincipal()?['Frank','Gerencia',(pairs(DAT.equipo)[0]||[''])[0]]:[U.nombre];
 const mio=n=>misNombres().includes(n);
 const MEJOR=[];   // [fn] que devuelve [{t,s,btn}] por aprobar
 V.mitrabajo=()=>{
@@ -120,19 +123,19 @@ V.mitrabajo=()=>{
 };
 
 /* ---------- accesos ---------- */
-const ROL_TXT={'Gerencia':'Ve y decide todo. Es la clave de tu hoja Config.','Administración':'Clientes, cotizaciones, cobros, compras, personal y planilla. No aprueba ni cambia montos contratados.','Contabilidad':'Comprobantes, caja, impuestos y planilla.','Especialista':'Solo sus entregables, tareas, planos y consultas. No ve montos de proyectos ni de clientes.','Obra':'Asistencia, parte diario, pedidos, materiales, calidad y seguridad. No ve precios ni sueldos.','Trabajador':'Solo sus tareas y su asistencia.'};
+const ROL_TXT={'Gerencia':'Ve y registra todo, aprueba y maneja los accesos del equipo. No puede crear ni quitar gerentes, ni cambiar los datos de la empresa o la carpeta de Drive.','Administración':'Clientes, cotizaciones, cobros, compras, personal y planilla. No aprueba ni cambia montos contratados.','Contabilidad':'Comprobantes, caja, impuestos y planilla.','Especialista':'Solo sus entregables, tareas, planos y consultas. No ve montos de proyectos ni de clientes.','Obra':'Asistencia, parte diario, pedidos, materiales, calidad y seguridad. No ve precios ni sueldos.','Trabajador':'Solo sus tareas y su asistencia.'};
 let acc=null,his=null,nuevaClave=null;
 const accForm={nombre:'',rol:'Obra',trabajadorId:''};
 async function accLoad(){acc=[];try{acc=(await call({action:'accesos'})).filas}catch(e){acc=[];if(e?.error!=='practica')toast('No se pudo leer los accesos')}render()}
 V.accesos=()=>{
   const old=srvVer&&parseFloat(srvVer)<3;if(!LOCAL&&!old&&acc===null&&!real)setTimeout(accLoad);
   const L=LOCAL?S.trabajadores.filter(w=>w.rolPrueba).map(w=>({nombre:w.nombre,rol:w.rolPrueba,activo:'Sí'})):acc||[];
-  return band('Accesos','Cada persona entra con su propia clave y ve solo lo que necesita.')+`<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta pegar el Code 3.0</h3><p>Los accesos por persona necesitan el servidor 3.0. Ahora tienes el ${esc(srvVer)}. Mientras tanto no compartas tu clave: es la de Gerencia y lo ve todo.</p></section>`:''}
+  return band('Accesos','Cada persona entra con su propia clave y ve solo lo que necesita.')+`<main>${old?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta pegar el Code 3.1</h3><p>Los accesos por persona necesitan el servidor 3.1. Ahora tienes el ${esc(srvVer)}. Mientras tanto no compartas tu clave: es la de Gerencia y lo ve todo.</p></section>`:''}
   ${nuevaClave?`<section class="card" style="margin-bottom:16px;border-color:var(--gold)"><h3>Clave de ${esc(nuevaClave.n)}</h3><p style="font-size:24px;font-weight:700;letter-spacing:1px">${esc(nuevaClave.c)}</p><p class="mut">Cópiala ahora: no se vuelve a mostrar. Entrégasela solo a esa persona, junto con el enlace del panel.</p><div class="row"><button class="p" id="accCopy">Copiar clave y enlace</button><button id="accOk">Ya la guardé</button></div></section>`:''}
   <div class="g2"><section class="card"><h3>Dar acceso a una persona</h3><div class="f"><div class="w"><label for="acT">Persona</label><select id="acT" data-acc="trabajadorId">${opt([['','Elige del personal'],...S.trabajadores.filter(w=>w.estado!=='Cesado').map(w=>[w.id,w.nombre+' · '+(w.cargo||'')])],accForm.trabajadorId)}</select></div>
-  <div class="w"><label for="acR">Rol</label><select id="acR" data-acc="rol">${opt(ROLES.slice(1),accForm.rol)}</select></div></div><p class="mut">${ROL_TXT[accForm.rol]}</p><button class="p" id="accNew"${LOCAL||old||!accForm.trabajadorId?' disabled':''}>Crear clave</button>${LOCAL?'<p class="note">En la práctica no se crean claves reales. Usa «Ver como» para conocer cada rol.</p>':''}</section>
+  <div class="w"><label for="acR">Rol</label><select id="acR" data-acc="rol">${opt(ROLES.slice(LOCAL||esPrincipal()&&parseFloat(srvVer)>=3.1?0:1),accForm.rol)}</select></div></div><p class="mut">${ROL_TXT[accForm.rol]}</p><button class="p" id="accNew"${LOCAL||old||!accForm.trabajadorId?' disabled':''}>Crear clave</button>${!LOCAL&&!old&&parseFloat(srvVer)<3.1?'<p class="note">Para agregar otro gerente pega el Code 3.1.</p>':''}${LOCAL?'<p class="note">En la práctica no se crean claves reales. Usa «Ver como» para conocer cada rol.</p>':''}</section>
   <section class="card"><h3>Ver como otro rol</h3><p class="mut" style="margin-top:0">Mira la app como la ve otra persona. Es solo para mirar: no se guarda nada.</p>${ROLES.slice(1).map(r=>{const ws=S.trabajadores.filter(w=>w.rolPrueba===r||L.some(a=>a.trabajadorId===w.id&&a.rol===r));return `<div class="chk"><span class="sp"><b>${r}</b><div class="mut">${ROL_TXT[r]}</div></span><button class="s" data-vercomo="${r}" data-tid="${esc(ws[0]?.id||'')}">Ver</button></div>`}).join('')}</section></div>
-  <section class="card sec"><h3>Personas con acceso</h3>${L.length?L.map(a=>`<div class="chk"><span class="sp"><b>${esc(a.nombre)}</b> <span class="tag">${esc(a.rol)}</span> ${a.activo==='Sí'?'':'<span class="tag b">Sin acceso</span>'}</span>${LOCAL?'':`<button class="s ${a.activo==='Sí'?'x':''}" data-accest="${esc(a.id)}" data-val="${a.activo==='Sí'?'No':'Sí'}">${a.activo==='Sí'?'Quitar acceso':'Devolver acceso'}</button>`}</div>`).join(''):vacio('Solo tú tienes acceso, con la clave de Gerencia.')}</section>
+  <section class="card sec"><h3>Personas con acceso</h3>${L.length?L.map(a=>`<div class="chk"><span class="sp"><b>${esc(a.nombre)}</b> <span class="tag">${esc(a.rol)}</span> ${a.activo==='Sí'?'':'<span class="tag b">Sin acceso</span>'}</span>${LOCAL||a.rol==='Gerencia'&&!esPrincipal()?'':`<button class="s ${a.activo==='Sí'?'x':''}" data-accest="${esc(a.id)}" data-val="${a.activo==='Sí'?'No':'Sí'}">${a.activo==='Sí'?'Quitar acceso':'Devolver acceso'}</button>`}</div>`).join(''):vacio('Solo tú tienes acceso, con tu clave principal.')}</section>
   ${LOCAL||old?'':`<section class="card sec"><div class="row"><h3 style="margin:0">Historial de cambios</h3><span class="sp"></span><button class="s" id="hisLoad">${his?'Actualizar':'Ver historial'}</button></div>${his?`<table class="stack"><thead><tr><th>Fecha</th><th>Quién</th><th>Qué hizo</th><th>Dónde</th></tr></thead><tbody>${his.map(h=>`<tr><td>${esc(new Date(h[0]).toLocaleString('es-PE'))}</td><td>${esc(h[1])}</td><td>${esc(h[3])}</td><td>${esc(h[4])}</td></tr>`).join('')}</tbody></table>`:''}</section>`}</main>`;
 };
 document.addEventListener('click',async e=>{
@@ -140,10 +143,10 @@ document.addEventListener('click',async e=>{
   if(d.vercomo){verComo(d.vercomo,d.tid);return}
   if(b.id==='salirVer'){verComo(null);location.hash='accesos';return}
   if(d.entregar){const x=byId('entregables',d.entregar),u=prompt2(b,'Pega el enlace del archivo (opcional)');if(u===null)return;b.disabled=true;await patch('entregables',d.entregar,{estado:'En revisión',...(u?{url:u}:{})}).then(()=>toast('Entregado: «'+x.descripcion+'» pasó a revisión')).catch(()=>{});return}
-  if(b.id==='accNew'){const w=byId('trabajadores',accForm.trabajadorId);b.disabled=true;try{const j=await call({action:'accesocrear',nombre:w.nombre,rol:accForm.rol,trabajadorId:w.id});nuevaClave={n:w.nombre,c:j.clave};accForm.trabajadorId='';await accLoad();scrollTo(0,0)}catch(_){toast('No se pudo crear el acceso');b.disabled=false}return}
+  if(b.id==='accNew'){const w=byId('trabajadores',accForm.trabajadorId);b.disabled=true;try{const j=await call({action:'accesocrear',nombre:w.nombre,rol:accForm.rol,trabajadorId:w.id});nuevaClave={n:w.nombre,c:j.clave};accForm.trabajadorId='';await accLoad();scrollTo(0,0)}catch(e){toast(errTxt(e));b.disabled=false}return}
   if(b.id==='accCopy'){copy('Panel COPRIFAT: '+location.origin+location.pathname+'\nTu clave: '+nuevaClave.c);return}
   if(b.id==='accOk'){nuevaClave=null;render();return}
-  if(d.accest){b.disabled=true;try{await call({action:'accesoestado',id:d.accest,activo:d.val});await accLoad()}catch(_){toast('No se pudo cambiar')}return}
+  if(d.accest){b.disabled=true;try{await call({action:'accesoestado',id:d.accest,activo:d.val});await accLoad()}catch(e){toast(errTxt(e))}return}
   if(b.id==='hisLoad'){b.disabled=true;try{his=(await call({action:'historial'})).filas}catch(_){toast('No se pudo leer el historial')}render()}
 });
 /** Primer toque: muestra una casilla junto al botón; segundo toque: devuelve lo escrito. */

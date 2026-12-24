@@ -9,7 +9,7 @@ const M={cliVista:'embudo',calMes:hoy().slice(0,7)};   // estado de pantalla
 const vacio=t=>`<div class="empty">${t}</div>`;
 const kpi=(l,n,g='')=>`<div class="kpi"><div class="l">${l}</div><div class="n ${g}">${n}</div></div>`;
 const tabs=(key,L)=>`<div class="tabs">${L.map(([k,l])=>`<button class="s ${M[key]===k?'p':''}" data-mset="${key}" data-val="${k}">${l}</button>`).join('')}</div>`;
-const srvNota=()=>srvOld()?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para guardar aquí</h3><p>Tu hoja de Google usa el servidor ${esc(srvVer)}. Para guardar en este apartado pega el <b>Code 3.0</b> en Apps Script y publica una <b>nueva versión</b>. Tus datos actuales no se tocan.</p></section>`:'';
+const srvNota=()=>srvOld()?`<section class="card" style="margin-bottom:16px;border-color:var(--bad)"><h3>Falta un paso para guardar aquí</h3><p>Tu hoja de Google usa el servidor ${esc(srvVer)}. Para guardar en este apartado pega el <b>Code 3.1</b> en Apps Script y publica una <b>nueva versión</b>. Tus datos actuales no se tocan.</p></section>`:'';
 
 /* ---------- impresión / PDF ---------- */
 function printDoc(titulo,cuerpo){
