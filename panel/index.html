@@ -139,6 +139,8 @@ const S={clientes:[],cotizaciones:[],proyectos:[],movimientos:[],entregables:[],
 for(const c of COLS_NEW)S[c]=[];
 const loaded={};let db=null,view='inicio',dlgState=null;
 const $=i=>document.getElementById(i);
+/** Solo enlaces web: un «javascript:» guardado por otra persona no puede ejecutarse. */
+const web=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const sol=n=>'S/ '+num(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -477,7 +479,7 @@ V.archivos=()=>{
   <select id="aFZona" style="width:auto;max-width:100%" aria-label="Filtrar por carpeta">${opt([['todos','Todas las carpetas'],['General','00_GENERAL (lo que ya tenía) ('+S.archivos.filter(a=>zona(a)==='General').length+')'],['Ordenada','01_ORDENADO ('+S.archivos.filter(a=>zona(a)==='Ordenada').length+')']],arch.fZona)}</select>
   <select id="aFCat" style="width:auto;max-width:100%" aria-label="Filtrar por tipo">${opt([['todos','Todos los tipos'],...ACAT.map(c=>[c,c+' ('+cnt(c)+')'])],arch.fCat)}</select>
   <select id="aFEst" style="width:auto;max-width:100%" aria-label="Filtrar por estado">${opt([['todos','Todos los estados'],...AEST],arch.fEst)}</select></div>
-  ${L.length?`<table class="stack"><thead><tr><th>Archivo</th><th>Carpeta</th><th>Tipo</th><th>Proyecto o cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><span class="tag">${aIcon(a)}</span> ${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener"><b>${esc(a.nombre)}</b></a>`:`<b>${esc(a.nombre)}</b>`}<div class="mut">v${esc(a.version||1)} · ${fdate(String(a.creado||'').slice(0,10))}${a.tamano?' · '+kb(a.tamano):''}${a.notas?' · '+esc(String(a.notas).slice(0,80)):''}</div></td><td>${zona(a)==='General'?'<span class="tag">General</span>':'<span class="tag ok">Ordenada</span>'}</td><td>${esc(a.categoria)}</td><td>${esc(a.proyectoId?pryLabel(a.proyectoId):cliName(a.clienteId)||'General')}</td><td>${tagE(a.estado)}</td><td class="r"><button class="s g" data-aai="${esc(a.id)}">Mejorar con IA</button> <button class="s" data-aver="${esc(a.id)}">Subir versión</button> <button class="s" data-edit="archivos" data-id="${esc(a.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">${S.archivos.length?'Ningún archivo coincide con el filtro.':'Aún no hay archivos. Sube tu primer contrato, cotización o plano.'}</div>`}
+  ${L.length?`<table class="stack"><thead><tr><th>Archivo</th><th>Carpeta</th><th>Tipo</th><th>Proyecto o cliente</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><span class="tag">${aIcon(a)}</span> ${a.url?`<a href="${esc(web(a.url))}" target="_blank" rel="noopener"><b>${esc(a.nombre)}</b></a>`:`<b>${esc(a.nombre)}</b>`}<div class="mut">v${esc(a.version||1)} · ${fdate(String(a.creado||'').slice(0,10))}${a.tamano?' · '+kb(a.tamano):''}${a.notas?' · '+esc(String(a.notas).slice(0,80)):''}</div></td><td>${zona(a)==='General'?'<span class="tag">General</span>':'<span class="tag ok">Ordenada</span>'}</td><td>${esc(a.categoria)}</td><td>${esc(a.proyectoId?pryLabel(a.proyectoId):cliName(a.clienteId)||'General')}</td><td>${tagE(a.estado)}</td><td class="r"><button class="s g" data-aai="${esc(a.id)}">Mejorar con IA</button> <button class="s" data-aver="${esc(a.id)}">Subir versión</button> <button class="s" data-edit="archivos" data-id="${esc(a.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty">${S.archivos.length?'Ningún archivo coincide con el filtro.':'Aún no hay archivos. Sube tu primer contrato, cotización o plano.'}</div>`}
   <p class="note">Eliminar un archivo aquí solo lo quita de la lista: el archivo sigue en tu Drive y en tu laptop.</p></section></main>`;
 };
 function aPrompt(a){
@@ -587,7 +589,9 @@ function render(){
   const GR=GRUPOS.map(g=>[g[0],g[1].filter(veVista)]).filter(g=>g[1].length),gr=GR.find(g=>g[1].includes(view))||GR[0],nom=k=>VIEWS.find(v=>v[0]===k)[1];
   $('nav').innerHTML=GR.map(g=>`<a href="#${g[1][0]}" class="${g===gr?'on':''}"${g===gr?' aria-current="true"':''}>${g[0]}</a>`).join('');
   $('sub').innerHTML=gr[1].length>1?gr[1].map(k=>`<a href="#${k}" class="${k===view?'on':''}"${k===view?' aria-current="page"':''}>${nom(k)}</a>`).join(''):'';
-  $('view').innerHTML=avisoModo()+V[view]();ajustaBotones();
+  let cuerpo;
+  try{cuerpo=V[view]()}catch(e){console.error(e);cuerpo=band('No se pudo mostrar esta parte','Hay un registro dañado. Las demás pestañas siguen funcionando.')+`<main>${esDueno()?'<p>Mira el último cambio en <a href="#accesos">Personas › Accesos</a>, historial, y corrígelo o elimínalo.</p>':'<p>Avisa al dueño.</p>'}</main>`}
+  $('view').innerHTML=avisoModo()+cuerpo;ajustaBotones();
   if(aid&&$(aid)){const e=$(aid);e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(_){}}
 }
 function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&veVista(h)?h:veVista('inicio')?'inicio':'mitrabajo';render();scrollTo(0,0)}

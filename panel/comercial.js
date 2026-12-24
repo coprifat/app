@@ -1,10 +1,10 @@
 /* COPRIFAT · Comercial: embudo, cuentas por cobrar, cotización en PDF, calendario y tareas */
 const r2=n=>Math.round((num(n)+Number.EPSILON)*100)/100;
 const suma=(L,f)=>r2(L.reduce((a,x)=>a+num(f(x)),0));
-const isoAdd=(s,n)=>{const [y,m,d]=s.split('-').map(Number),t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
+const isoAdd=(s,n)=>{if(!/^\d{4}-\d\d-\d\d/.test(s||''))return '';const [y,m,d]=s.slice(0,10).split('-').map(Number),t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
 const mesNom=p=>{const [y,m]=p.split('-');return MESES[m-1]+' '+y};
-const mesAdd=(p,n)=>{const [y,m]=p.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+const mesAdd=(p,n)=>{if(!/^\d{4}-\d\d/.test(p||''))return '';const [y,m]=p.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 const M={cliVista:'embudo',calMes:hoy().slice(0,7)};   // estado de pantalla
 const vacio=t=>`<div class="empty">${t}</div>`;
 const kpi=(l,n,g='')=>`<div class="kpi"><div class="l">${l}</div><div class="n ${g}">${n}</div></div>`;

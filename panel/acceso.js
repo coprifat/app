@@ -112,7 +112,9 @@ const puedeBorrar=c=>esDueno()||!!NO_BORRA[U.rol]&&escribe(c)&&!NO_BORRA[U.rol].
 const movNuevo=()=>U.rol==='Gerencia'?{fecha:hoy(),tipo:'Egreso',categoria:'Costo directo'}:{fecha:hoy(),tipo:'Ingreso',categoria:'Cobro a cliente'};
 const puedeCrear=c=>escribe(c)&&!(SOLO[U.rol]||{})[c];
 /** Quita los botones de lo que este rol no puede hacer (el servidor también lo impide). */
-function ajustaBotones(){if(!veVista('cotizar'))document.querySelectorAll('#view [data-cot]').forEach(b=>b.remove());if(!puedeBorrar('planillas'))document.querySelectorAll('#view [data-pladel]').forEach(b=>b.remove());for(const b of document.querySelectorAll('#view [data-new]'))if(!puedeCrear(b.dataset.new))b.remove();
+function ajustaBotones(){
+  if(!escribe('ajustes'))$('plaCfg')?.remove();if(!puedeCrear('entregables'))document.querySelectorAll('#view [data-newent]').forEach(b=>b.remove());
+  if(!veVista('cotizar'))document.querySelectorAll('#view [data-cot]').forEach(b=>b.remove());if(!puedeBorrar('planillas'))document.querySelectorAll('#view [data-pladel]').forEach(b=>b.remove());for(const b of document.querySelectorAll('#view [data-new]'))if(!puedeCrear(b.dataset.new))b.remove();
   for(const b of document.querySelectorAll('#view [data-edit]'))if(!escribe(b.dataset.edit)||(SOLO[U.rol]||{})[b.dataset.edit]){if(b.classList.contains('ev'))b.disabled=true;else b.remove()}
   for(const b of document.querySelectorAll('#view [data-go]'))if(!veVista(b.dataset.go)){if(b.classList.contains('ev'))b.disabled=true;else b.remove()}}
 
