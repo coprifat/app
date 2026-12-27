@@ -10,9 +10,28 @@ SCH.trabajadores={t:'persona',fem:1,note:'Registra aquí a todo el equipo. El ca
   ['area','Área','select',0,lst('areas')],['tipo','Cómo se le paga','select',0,TW],['categoria','Categoría (solo obra)','select',0,['Operario','Oficial','Peón']],
   ['sueldo','Sueldo mensual o jornal diario (S/)','number'],['pension','Pensión','select',0,['ONP','Habitat','Integra','Prima','Profuturo']],['asigFam','¿Recibe asignación familiar?','select',0,['No','Sí']],['proyectoId','Obra asignada','select',0,pryOpts()],
   ['ingreso','Fecha de ingreso','date'],['sctr','SCTR vigente hasta','date'],['examen','Examen médico vigente hasta','date'],['estado','Estado','select',0,['Activo','Cesado']],['notas','Notas','area']],
- pre:d=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw 'Revisa el DNI';if(d.tipo===TW[0]&&d.sueldo!==undefined&&num(d.sueldo)<rmvDe(hoy().slice(0,7)))throw 'El sueldo mensual no puede ser menor que el mínimo, '+sol0(rmvDe(hoy().slice(0,7)));if(d.tipo===TW[2]&&!num(d.sueldo))throw 'Escribe el jornal diario acordado'}};
+ pre:(d,prev,id)=>{if(d.dni&&!/^\d{8,12}$/.test(d.dni))throw ['dni','Revisa el DNI'];const ig=d.dni&&d.dni!==prev?.dni&&S.trabajadores.find(w=>w.id!==id&&w.dni===d.dni);if(ig)throw ['dni','Ese DNI ya está registrado: '+ig.nombre+(ig.estado==='Cesado'?' (cesado)':'')+'. Si es la misma persona, no la crees otra vez: edítala en la lista.'];if(d.tipo===TW[0]&&num(d.sueldo)&&num(d.sueldo)<rmvDe(hoy().slice(0,7)))throw ['sueldo','El sueldo mensual no puede ser menor que el mínimo, '+sol0(rmvDe(hoy().slice(0,7)))+'. Si todavía no lo decides, déjalo vacío.'];if(d.tipo===TW[2]&&!num(d.sueldo))throw ['sueldo','Escribe el jornal diario acordado']},
+ aviso:(d,prev,id)=>{const ig=d.nombre!==prev?.nombre&&S.trabajadores.find(w=>w.id!==id&&llano(w.nombre)===llano(d.nombre));return ig?'Ya hay una persona llamada '+ig.nombre+'. Si es la misma, toca Cancelar y edítala en la lista.':''}};
+/* ---------- personas repetidas ---------- */
+const mismaP=(a,b)=>a.dni&&b.dni?a.dni===b.dni:llano(a.nombre)===llano(b.nombre);
+/** Registros que ya usan a la persona por su id; borrarla los dejaría sin dueño. */
+const usaP=w=>S.asistencias.some(a=>a.detalle?.[w.id])||S.planillas.some(p=>(p.detalle||[]).some(x=>x.id===w.id))||S.entregables.some(e=>e.trabajadorId===w.id);
+const repetidas=()=>S.trabajadores.flatMap((w,i)=>{const o=S.trabajadores.slice(0,i).find(x=>mismaP(x,w));return o?[[o,w]]:[]});
+const repeCard=()=>!(esJefe()&&puedeBorrar('trabajadores'))?'':repetidas().map(([o,w])=>`<div class="alert" style="margin-bottom:14px"><b>${esc(w.nombre)}</b> está registrada dos veces. <button class="s" data-repe="${esc(o.id)}" data-repb="${esc(w.id)}" style="margin-left:8px">Quitar la repetida</button></div>`).join('');
+ALERTAS.push(()=>esJefe()&&puedeBorrar('trabajadores')?repetidas().map(([,w])=>['',`${esc(w.nombre)} está dos veces en Personal`]):[]);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-repe]');if(!b||b.disabled)return;
+  if(!b.dataset.c){b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez';return}
+  if(real){toast(errTxt({error:'prueba'}));return}
+  b.disabled=true;const [o,w]=[b.dataset.repe,b.dataset.repb].map(x=>byId('trabajadores',x));if(!o||!w)return render();
+  let A=[];if(!LOCAL)try{A=(await call({action:'accesos'})).filas}catch(_){toast('No pude revisar si tiene clave: no quité nada. Revisa tu internet');return render()}
+  // sobra la que nadie usa; si ninguna se usa, la más nueva
+  const libre=x=>!usaP(x)&&!A.some(a=>a.trabajadorId===x.id),q=libre(w)?w:libre(o)?o:null;
+  if(!q){toast('Las dos ya tienen registros o clave: edita la que no uses y ponla como Cesado');return render()}
+  await del('trabajadores',q.id);if(!byId('trabajadores',q.id))toast('Listo: quedó una sola')});
 PRE.trabajadores=()=>({tipo:TW[1],area:'Obra',pension:'ONP',estado:'Activo',ingreso:hoy()});
 ALERTAS.push(()=>activos().filter(w=>w.tipo!==TW[3]).flatMap(w=>[['sctr','SCTR'],['examen','Examen médico']].filter(([k])=>w[k]&&days(w[k])<=15).map(([k,n])=>[days(w[k])<0?'b':'',`${n} de ${esc(w.nombre)} ${days(w[k])<0?'venció':'vence'} el ${fdate(w[k])}`])));
+
+ALERTAS.push(()=>esDueno()?activos().filter(w=>w.tipo===TW[0]&&!num(w.sueldo)).map(w=>['',`Falta el sueldo de ${esc(w.nombre)}: no saldrá en la planilla`]):[]);
 
 /* ---------- asistencia ---------- */
 Object.assign(M,{asF:hoy(),asD:{},plTipo:'obra',plDesde:'',plMes:hoy().slice(0,7),plP:''});
@@ -54,7 +73,7 @@ const plaTot=p=>{const L=p.detalle||[],s=k=>suma(L,x=>x[k]);return {base:s('base
 const plaAporte=p=>{const L=p.detalle||[],afp=suma(L.filter(x=>x.pension&&x.pension!=='ONP'),x=>x.pen);return {afp,pub:r2(plaTot(p).desc+plaTot(p).aportes-afp)}};
 function plaBorrador(){
   if(M.plTipo==='obra'){const pid=M.plP||S.proyectos.find(p=>p.estado==='En obra')?.id||S.proyectos[0]?.id||'';const de=M.plDesde||lunes(hoy()),a=isoAdd(de,6);return {tipo:'Obra semanal',proyectoId:pid,desde:de,hasta:a,detalle:activos().filter(deObra).map(w=>calcObra(w,pid,de,a)).filter(Boolean)}}
-  const n=new Date(+M.plMes.slice(0,4),+M.plMes.slice(5),0).getDate();return {tipo:'Oficina mensual',proyectoId:'',desde:M.plMes+'-01',hasta:M.plMes+'-'+n,detalle:activos().filter(w=>w.tipo===TW[0]).map(w=>calcMes(w,M.plMes)).filter(Boolean)};
+  const n=new Date(+M.plMes.slice(0,4),+M.plMes.slice(5),0).getDate();return {tipo:'Oficina mensual',proyectoId:'',desde:M.plMes+'-01',hasta:M.plMes+'-'+n,detalle:activos().filter(w=>w.tipo===TW[0]&&num(w.sueldo)).map(w=>calcMes(w,M.plMes)).filter(Boolean)};
 }
 const tablaPla=L=>`<table class="stack"><thead><tr><th>Persona</th><th class="r">Días</th><th class="r">Ganado</th><th class="r">Movilidad</th><th class="r">Descuentos</th><th class="r">A pagar</th><th class="r">Aportes</th><th class="r">Costo real</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.nombre)}</b><div class="mut">${esc(x.cargo)}${num(x.ext)?' · '+x.ext+' h extra':''}</div></td><td class="r">${x.dias}</td><td class="r">${sol(x.base)}</td><td class="r">${sol(x.mov)}</td><td class="r">${sol(x.desc)}</td><td class="r"><b>${sol(x.neto)}</b></td><td class="r">${sol(num(x.salud)+num(x.sctr))}</td><td class="r">${sol(x.costo)}</td></tr>`).join('')}</tbody></table>`;
 
@@ -62,7 +81,7 @@ V.personal=()=>{
   const L=S.trabajadores.slice().sort((a,b)=>(a.estado==='Cesado')-(b.estado==='Cesado')||String(a.area).localeCompare(b.area)),A=activos(),ar=[...new Set(A.map(w=>w.area||'Sin área'))],of=A.filter(w=>w.tipo===TW[0]).length,ob=A.filter(deObra).length;
   return band('Personal','Todo el equipo por área: oficina, especialistas y obra.',`<div class="kpis">${kpi('Personas activas',A.length,'g')}${kpi('Oficina',of)}${kpi('Especialistas por entregable',A.filter(w=>w.tipo===TW[3]).length)}${kpi('Obra',ob)}</div>`)+
   `<main>${srvNota()}${esDueno()?relResumen():''}<div class="row" style="margin-bottom:14px"><span class="sp"></span><button class="p" data-new="trabajadores">Nueva persona</button></div>
-  ${A.length?`<section class="card"><h3>Organigrama</h3><div class="org">${ar.map(a=>`<div><b>${esc(a)}</b>${A.filter(w=>(w.area||'Sin área')===a).map(w=>`${esc(w.nombre)} <span class="mut">${esc(w.cargo||'')}</span>`).join('<br>')}</div>`).join('')}</div></section>`:''}
+  ${repeCard()}${A.length?`<section class="card"><h3>Organigrama</h3><div class="org">${ar.map(a=>`<div><b>${esc(a)}</b>${A.filter(w=>(w.area||'Sin área')===a).map(w=>`${esc(w.nombre)} <span class="mut">${esc(w.cargo||'')}</span>`).join('<br>')}</div>`).join('')}</div></section>`:''}
   <section class="card sec"><h3>Lista del personal</h3>${L.length?`<table class="stack"><thead><tr><th>Persona</th><th>Área</th><th>Cómo se le paga</th><th>Obra</th><th>SCTR</th><th></th></tr></thead><tbody>${L.map(w=>`<tr><td><b>${esc(w.nombre)}</b><div class="mut">${esc(w.cargo||'')}</div></td><td>${esc(w.area)}</td><td>${esc(w.tipo)}${w.tipo===TW[1]?' · '+esc(w.categoria):num(w.sueldo)?' · '+sol0(w.sueldo):''}</td><td>${w.proyectoId?esc(pryLabel(w.proyectoId)):''}</td><td>${deObra(w)?w.sctr?fdate(w.sctr):'<span class="tag b">Falta</span>':''}</td><td class="r">${w.estado==='Cesado'?'<span class="tag b">Cesado</span> ':esDueno()&&w.nombre!=='Frank'?`<button class="s" data-relevo="${esc(w.id)}">Entregar puesto</button> `:''}<button class="s" data-edit="trabajadores" data-id="${esc(w.id)}">Editar</button></td></tr>`).join('')}</tbody></table>`:vacio('Registra a la primera persona de tu equipo.')}
   <p class="note">El régimen de construcción civil no se aplica a obras de hasta 50 UIT cada una (D. Leg. 727, art. 12). En esas obras usa «Jornal, régimen común» y confírmalo con tu contador.</p></section></main>`;
 };

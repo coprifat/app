@@ -48,7 +48,7 @@ const taxResumen=()=>{const T=trib(),m=taxMeses().slice(-2);return {regimen:REG[
 const detSaldo=()=>r2(suma(S.movimientos.filter(x=>x.medio===MEDIOS[2]),x=>x.tipo==='Ingreso'?num(x.monto):-num(x.monto)));
 
 SCH.ajustes={t:'datos tributarios',f:()=>{return [['ruc','RUC (déjalo vacío si aún no lo tienes)','text'],['regimen','Régimen','select',0,Object.entries(REG)],['saldoIgv','Saldo a favor de IGV antes de usar la app (S/)','number'],['coef','Coeficiente de renta en % (si tu contador lo calculó)','number'],['bc','¿Eres Buen Contribuyente?','select',0,['No','Sí']]]},
- pre:d=>{d.ruc=String(d.ruc||'').replace(/\D/g,'');if(d.ruc&&!rucOk(d.ruc))throw 'Ese RUC no es válido: revisa los 11 dígitos';if(d.ruc.startsWith('20')&&d.regimen==='NRUS')throw 'El Nuevo RUS es solo para personas naturales'}};
+ pre:d=>{d.ruc=String(d.ruc||'').replace(/\D/g,'');if(d.ruc&&!rucOk(d.ruc))throw ['ruc','Ese RUC no es válido: revisa los 11 dígitos'];if(d.ruc.startsWith('20')&&d.regimen==='NRUS')throw ['regimen','El Nuevo RUS es solo para personas naturales']}};
 
 M.taxPer='';
 V.impuestos=()=>{

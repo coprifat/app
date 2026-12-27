@@ -14,7 +14,7 @@ function relPend(w){
 const relEn=(p,w)=>(p.detalle||[]).some(d=>d.id===w.id);
 /** Días o mes trabajados que todavía no están en ninguna planilla. */
 function relSinPlanilla(w){
-  if(w.tipo===TW[0]){const m=hoy().slice(0,7);return S.planillas.some(p=>p.desde?.startsWith(m)&&relEn(p,w))?'':'El sueldo de '+mesNom(m)+' todavía no está en una planilla.'}
+  if(w.tipo===TW[0]){if(!num(w.sueldo))return '';const m=hoy().slice(0,7);return S.planillas.some(p=>p.desde?.startsWith(m)&&relEn(p,w))?'':'El sueldo de '+mesNom(m)+' todavía no está en una planilla.'}
   if(!deObra(w))return '';
   const n=S.asistencias.filter(a=>num(a.detalle?.[w.id]?.h)&&!S.planillas.some(p=>p.proyectoId===a.proyectoId&&a.fecha>=p.desde&&a.fecha<=p.hasta&&relEn(p,w))).length;
   return n?`Tiene ${n} ${n===1?'día trabajado':'días trabajados'} sin planilla.`:'';
